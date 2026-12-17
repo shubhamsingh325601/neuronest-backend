@@ -1,0 +1,32 @@
+[
+  {
+    "title": "Offer a 2-minute movement break",
+    "summary": "A short, low-demand activity to reset before returning to task.",
+    "body": "Placeholder content — pending Vanshika's sign-off (NEURONESTLE_PLAN.md §7 note 5). Invite the child to stand, stretch, or walk to a quiet spot for up to 2 minutes before resuming the activity.",
+    "situationTag": "transitions"
+  },
+  {
+    "title": "Reduce sensory input during a fire-alarm test",
+    "summary": "Noise-cancelling support for a predictable loud-noise event.",
+    "body": "Placeholder content — pending Vanshika's sign-off (NEURONESTLE_PLAN.md §7 note 5). Offer ear defenders ahead of a scheduled test and let the child choose a quieter space to wait in if the alarm is unscheduled.",
+    "situationTag": "sensory-overload"
+  },
+  {
+    "title": "Use a visual timer for transitions",
+    "summary": "A countdown the child can see, so a change in activity isn't a surprise.",
+    "body": "Placeholder content — pending Vanshika's sign-off (NEURONESTLE_PLAN.md §7 note 5). Set a visible timer for 5 minutes before the transition and narrate what happens next in one short sentence.",
+    "situationTag": "transitions"
+  },
+  {
+    "title": "Offer a choice board instead of an open question",
+    "summary": "Two or three concrete options reduce the demand of an open-ended ask.",
+    "body": "Placeholder content — pending Vanshika's sign-off (NEURONESTLE_PLAN.md §7 note 5). Replace \"what do you want to do?\" with a board showing 2-3 pictured options to choose from.",
+    "situationTag": "communication"
+  },
+  {
+    "title": "Name the feeling, then the plan",
+    "summary": "Co-regulation script for a visible emotional spike.",
+    "body": "Placeholder content — pending Vanshika's sign-off (NEURONESTLE_PLAN.md §7 note 5). Say what you see (\"you look frustrated\"), wait, then offer one calm next step (\"let's take three breaths together\").",
+    "situationTag": "emotional-regulation"
+  }
+]

@@ -152,6 +152,9 @@ model User {
   conversationsAsParent   Conversation[]             @relation("ConversationParent")
   conversationsAsExpert   Conversation[]             @relation("ConversationExpert")
   schoolMemberships       SchoolUser[]               @relation("SchoolMemberships")
+  quickLogsAuthored       QuickLog[]                 @relation("QuickLogsAuthored")
+  goalsCreated            Goal[]                     @relation("GoalsCreated")
+  goalObservationsLinked  GoalObservation[]          @relation("GoalObservationsLinked")
 
   @@map("users")
 }
@@ -273,6 +276,8 @@ model Child {
   activityCompletions   ActivityCompletion[]
   conversations         Conversation[]
   conversationSummaries ConversationSummary[]
+  quickLogs             QuickLog[]
+  goals                 Goal[]
 
   @@map("children")
 }
@@ -327,6 +332,106 @@ model ChildConsentGrant {
   @@unique([childId, category])
   @@index([childId])
   @@map("child_consent_grants")
+}
+
+/// A <1-minute observation entry (NeuroNestle M2.1 — NEURONESTLE_PLAN.md §6 "Quick Logs").
+/// Written by whoever is with the child when something happens; read back when building a
+/// Pattern-to-Plan goal. `category` is a closed, deliberately small set — the full situational
+/// taxonomy is strategy-library content work (M2.2), not a quick-log concern.
+enum QuickLogCategory {
+  BEHAVIOUR
+  MOOD
+  SENSORY
+  COMMUNICATION
+  OTHER
+}
+
+model QuickLog {
+  id         String           @id @default(uuid()) @db.Uuid
+  childId    String           @db.Uuid
+  child      Child            @relation(fields: [childId], references: [id], onDelete: Cascade)
+  authorId   String           @db.Uuid
+  author     User             @relation("QuickLogsAuthored", fields: [authorId], references: [id], onDelete: Restrict)
+  category   QuickLogCategory
+  note       String
+  occurredAt DateTime         @default(now())
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  goalObservations GoalObservation[]
+
+  @@index([childId, occurredAt])
+  @@map("quick_logs")
+}
+
+/// Help Now strategy library (NeuroNestle M2.1 — NEURONESTLE_PLAN.md §6/§7 note 5). Seeded
+/// with placeholder content for this milestone; the situational picker UI and Vanshika-approved
+/// copy are M2.2. `situationTag` is a free-form string, not an enum — the real taxonomy isn't
+/// settled yet, so a closed set here would just be relabelled in M2.2.
+model Strategy {
+  id           String   @id @default(uuid()) @db.Uuid
+  title        String
+  summary      String
+  body         String
+  situationTag String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  goals Goal[]
+
+  @@index([situationTag])
+  @@map("strategies")
+}
+
+enum GoalStatus {
+  ACTIVE
+  ACHIEVED
+  DISCONTINUED
+}
+
+/// Pattern-to-Plan goal (NeuroNestle M2.1 — NEURONESTLE_PLAN.md §6). `strategyId` is the
+/// "plan" half of Pattern-to-Plan — the Help Now strategy being trialled for this goal, set
+/// at creation or later once one is chosen. Write access is split in two by NEURONESTLE_PLAN.md
+/// §3's permission strings: `goal:write:own` (PARENT, their own child) and `goal:write:class`
+/// (SENCO_ADMIN/PRACTICE_LEAD by school, TEACHER_TA by class assignment) — see
+/// docs/rbac.md and the goals module's two route families.
+model Goal {
+  id          String     @id @default(uuid()) @db.Uuid
+  childId     String     @db.Uuid
+  child       Child      @relation(fields: [childId], references: [id], onDelete: Cascade)
+  createdById String     @db.Uuid
+  createdBy   User       @relation("GoalsCreated", fields: [createdById], references: [id], onDelete: Restrict)
+  strategyId  String?    @db.Uuid
+  strategy    Strategy?  @relation(fields: [strategyId], references: [id], onDelete: SetNull)
+  title       String
+  description String?
+  status      GoalStatus @default(ACTIVE)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  observations GoalObservation[]
+
+  @@index([childId, status])
+  @@map("goals")
+}
+
+/// The "observation→action link" NEURONESTLE_PLAN.md §6 calls for: ties a Goal to the
+/// QuickLog observation(s) that motivated or support it. Link-only for this milestone — no
+/// unlink support yet, same documented gap as TeacherChildAssignment.
+model GoalObservation {
+  id         String   @id @default(uuid()) @db.Uuid
+  goalId     String   @db.Uuid
+  goal       Goal     @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  quickLogId String   @db.Uuid
+  quickLog   QuickLog @relation(fields: [quickLogId], references: [id], onDelete: Cascade)
+  linkedById String   @db.Uuid
+  linkedBy   User     @relation("GoalObservationsLinked", fields: [linkedById], references: [id], onDelete: Restrict)
+  createdAt  DateTime @default(now())
+
+  @@unique([goalId, quickLogId])
+  @@index([quickLogId])
+  @@map("goal_observations")
 }
 
 model ClinicianChildAssignment {

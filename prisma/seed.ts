@@ -25,6 +25,13 @@ interface SeedTemplate {
   days: { dayNumber: number; sectionPosition?: number; title: string; instructions: string }[];
 }
 
+interface SeedStrategy {
+  title: string;
+  summary: string;
+  body: string;
+  situationTag?: string;
+}
+
 const prisma = new PrismaClient();
 
 async function main(): Promise<void> {
@@ -67,6 +74,7 @@ async function main(): Promise<void> {
   console.log(`Seeded admin account: ${user.email} (${user.id})`);
 
   await seedPlanTemplates(user.id);
+  await seedStrategies();
 }
 
 async function seedPlanTemplates(adminId: string): Promise<void> {
@@ -115,6 +123,41 @@ async function seedPlanTemplates(adminId: string): Promise<void> {
       });
     });
     console.log(`Seeded plan template: ${template.title} (${template.status})`);
+  }
+}
+
+/**
+ * Seeds the Help Now strategy library (NeuroNestle M2.1) from
+ * `prisma/seed-data/strategies.json` — placeholder content, matched by title so a
+ * re-run never duplicates a row. Real copy is Vanshika's to supply/approve (M2.2,
+ * NEURONESTLE_PLAN.md §7 note 5).
+ */
+async function seedStrategies(): Promise<void> {
+  const file = join(__dirname, 'seed-data', 'strategies.json');
+  if (!existsSync(file)) {
+    console.log('No prisma/seed-data/strategies.json found; skipping strategies.');
+    return;
+  }
+  const strategies = JSON.parse(readFileSync(file, 'utf8')) as SeedStrategy[];
+
+  for (const strategy of strategies) {
+    const existing = await prisma.strategy.findFirst({
+      where: { title: strategy.title },
+      select: { id: true },
+    });
+    if (existing) {
+      console.log(`Strategy already present, skipped: ${strategy.title}`);
+      continue;
+    }
+    await prisma.strategy.create({
+      data: {
+        title: strategy.title,
+        summary: strategy.summary,
+        body: strategy.body,
+        situationTag: strategy.situationTag,
+      },
+    });
+    console.log(`Seeded strategy: ${strategy.title}`);
   }
 }
 

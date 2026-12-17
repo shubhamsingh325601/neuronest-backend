@@ -25,6 +25,9 @@ import { JobsHttpModule } from '@modules/jobs/jobs.module';
 import { HealthModule } from '@modules/health/health.module';
 import { UsersModule } from '@modules/users/users.module';
 import { SchoolsModule } from '@modules/schools/schools.module';
+import { QuickLogsModule } from '@modules/quick-logs/quick-logs.module';
+import { StrategiesModule } from '@modules/strategies/strategies.module';
+import { GoalsModule } from '@modules/goals/goals.module';
 
 @Module({
   imports: [
@@ -59,6 +62,9 @@ import { SchoolsModule } from '@modules/schools/schools.module';
     DevicesModule,
     ChildrenModule,
     ConsentsModule,
+    QuickLogsModule,
+    StrategiesModule,
+    GoalsModule,
     HealthModule,
     JobsHttpModule,
     AdminModule,

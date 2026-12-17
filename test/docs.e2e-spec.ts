@@ -84,6 +84,21 @@ const EXPECTED: Array<{ method: string; path: string; operationId: string }> = [
     path: '/v1/children/{childId}/consent-matrix/withdraw',
     operationId: 'consentMatrixWithdraw',
   },
+  { method: 'post', path: '/v1/children/{childId}/quick-logs', operationId: 'quickLogCreate' },
+  { method: 'get', path: '/v1/children/{childId}/quick-logs', operationId: 'quickLogList' },
+  { method: 'get', path: '/v1/strategies', operationId: 'strategyList' },
+  { method: 'post', path: '/v1/goals', operationId: 'goalCreateOwn' },
+  { method: 'get', path: '/v1/goals', operationId: 'goalListOwn' },
+  { method: 'patch', path: '/v1/goals/{id}', operationId: 'goalUpdateOwn' },
+  { method: 'post', path: '/v1/goals/{id}/observations', operationId: 'goalLinkObservationOwn' },
+  { method: 'post', path: '/v1/children/{childId}/goals', operationId: 'goalCreateClass' },
+  { method: 'get', path: '/v1/children/{childId}/goals', operationId: 'goalListClass' },
+  { method: 'patch', path: '/v1/children/{childId}/goals/{id}', operationId: 'goalUpdateClass' },
+  {
+    method: 'post',
+    path: '/v1/children/{childId}/goals/{id}/observations',
+    operationId: 'goalLinkObservationClass',
+  },
 ];
 
 describe('OpenAPI spec (e2e)', () => {

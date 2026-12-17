@@ -55,6 +55,16 @@ export const PERMISSIONS = [
   'child:manage:school',
   'child:read:school',
   'child:read:class',
+  // Quick Logs + Pattern-to-Plan (NeuroNestle M2.1 — NEURONESTLE_PLAN.md §6). `log:write`
+  // covers the whole quick-log feature (create and read-back) for the roles the §3 matrix
+  // grants it to — scoping (school/class/own, and COVER_STAFF's documented no-rota gap) is
+  // enforced in the service, see src/modules/quick-logs. `strategy:read` is the seeded Help
+  // Now library's read permission. `goal:write:own`/`goal:write:class` split Goal CRUD the
+  // same way the matrix splits it: PARENT's own child vs. school/class staff.
+  'log:write',
+  'strategy:read',
+  'goal:write:own',
+  'goal:write:class',
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -83,6 +93,9 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     'child:read',
     'consent:read',
     'consent:manage:self',
+    'log:write',
+    'strategy:read',
+    'goal:write:own',
   ],
   // Legacy role (pre-NeuroNestle). No module grants it any access any more — the
   // clinician/plan/call/coaching/AI-chat domains it used are all deleted. Kept only
@@ -103,9 +116,27 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     'school-member:read',
     'child:manage:school',
     'child:read:school',
+    'log:write',
+    'strategy:read',
+    'goal:write:class',
   ],
-  [Role.TEACHER_TA]: [...SELF_PERMISSIONS, 'school:read:self', 'child:read:class'],
-  [Role.COVER_STAFF]: [...SELF_PERMISSIONS, 'school:read:self', 'child:read:class'],
+  [Role.TEACHER_TA]: [
+    ...SELF_PERMISSIONS,
+    'school:read:self',
+    'child:read:class',
+    'log:write',
+    'strategy:read',
+    'goal:write:class',
+  ],
+  // COVER_STAFF holds `log:write` per the §3 matrix, but has no child in scope to use it on
+  // yet — same "no 'today' rota entity" gap ListMyClassService documents for `child:read:class`.
+  [Role.COVER_STAFF]: [
+    ...SELF_PERMISSIONS,
+    'school:read:self',
+    'child:read:class',
+    'log:write',
+    'strategy:read',
+  ],
   [Role.CHILD]: [...SELF_PERMISSIONS, 'school:read:self'],
   [Role.PRACTICE_LEAD]: [
     ...SELF_PERMISSIONS,
@@ -113,6 +144,8 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     'school-member:read',
     'child:manage:school',
     'child:read:school',
+    'strategy:read',
+    'goal:write:class',
   ],
   [Role.PLATFORM_ADMIN]: [...PERMISSIONS],
 };
