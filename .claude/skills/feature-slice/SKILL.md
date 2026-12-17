@@ -1,7 +1,7 @@
 ---
 name: feature-slice
 description: >-
-  Add a new HTTP endpoint / use-case to the NeuroNest backend the way this repo
+  Add a new HTTP endpoint / use-case to the NeuroNestle backend the way this repo
   structures them: one folder per use-case under src/modules/<domain>/features/,
   path-alias imports, an explicit auth decision on every handler, class-validated
   DTOs, a co-located unit spec, module wiring, and the docs-drift test kept in sync.
@@ -11,7 +11,7 @@ description: >-
 
 # Adding a feature slice
 
-NeuroNest is a modular monolith: `src/modules/<domain>/` for domains,
+NeuroNestle is a modular monolith: `src/modules/<domain>/` for domains,
 `src/common/<concern>/` for shared infra. **No** controller/service/repository
 layering — one folder per use-case, and Prisma is the repository layer. Match the
 existing slices (`src/modules/auth/features/login/`,

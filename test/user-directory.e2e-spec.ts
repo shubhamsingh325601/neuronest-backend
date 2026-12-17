@@ -45,9 +45,9 @@ describe('Admin user directory (e2e)', () => {
     );
     childId = child.body.id as string;
 
-    await asToken(admin.token)(
-      http().post(`/v1/children/${childId}/clinicians`).send({ clinicianId: clinician.id }),
-    );
+    await ctx.prisma.clinicianChildAssignment.create({
+      data: { clinicianId: clinician.id, childId, assignedByAdminId: admin.id },
+    });
   });
   afterAll(async () => {
     await ctx.close();

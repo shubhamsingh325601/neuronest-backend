@@ -1,12 +1,12 @@
 # Agent Guidelines & Contributor Rules
 
-Instructions for AI agents and human contributors working in the NeuroNest backend repository (`CLAUDE.md` points here).
+Instructions for AI agents and human contributors working in the NeuroNestle backend repository (`CLAUDE.md` points here).
 
 ---
 
 ## 1. Overview & Project Roadmap
 
-NeuroNest is an AI-assisted therapy backend for children with autism and ADHD.
+NeuroNestle is a unified, role-based therapy-support backend for children with autism and ADHD — no AI/ML.
 
 > [!TIP]
 > **Active Milestone & Phase Roadmap**:

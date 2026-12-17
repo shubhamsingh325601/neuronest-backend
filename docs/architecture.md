@@ -1,25 +1,26 @@
 # Architecture
 
-This document defines the high-level system architecture, request lifecycle, observability, and long-term scalability design for the NeuroNest backend.
+This document defines the high-level system architecture, request lifecycle, observability, and long-term scalability design for the NeuroNestle backend.
 
 ---
 
 ## 1. System Topology: Modular Monolith
 
-NeuroNest is structured as a **modular monolith** running on NestJS 11 and Node 22. Domain logic is segregated into bounded modules (`src/modules/<domain>/`), while shared cross-cutting concerns reside in `src/common/<concern>/`.
+NeuroNestle is structured as a **modular monolith** running on NestJS 11 and Node 22. Domain logic is segregated into bounded modules (`src/modules/<domain>/`), while shared cross-cutting concerns reside in `src/common/<concern>/`.
 
-There is deliberately no microservice mesh, event bus, or distributed database at this stage. The modular monolith provides maximal developer velocity, unified transactions, simple deployments, and zero network serialization overhead. If a specific domain (such as real-time audio/video processing or AI inference) requires independent scaling in the future, the module boundary provides the natural extraction seam.
+There is deliberately no microservice mesh, event bus, or distributed database at this stage. The modular monolith provides maximal developer velocity, unified transactions, simple deployments, and zero network serialization overhead. If a specific domain requires independent scaling in the future, the module boundary provides the natural extraction seam. There is no AI/ML component in this version — see `NEURONESTLE_PLAN.md`.
 
 ### Domain Modules
 | Module | Responsibility |
 |---|---|
 | `auth` | Signup, email verification, login, refresh rotation, logout, password reset |
 | `users` | Current user profile (`GET /users/me`), self-deactivation |
-| `clinicians` | Admin-created clinician lifecycle: create, invite (emailed setup link), list/get/update, resend invitation |
-| `children` | Core Care Domain foundation: the `Child` record and clinician↔child assignment |
-| `experts` | Admin-created EXPERT accounts, password reset, expert↔child assignment (Phase 19) |
-| `conversations` | Guided AI chat (SSE streaming), parent↔expert chat, summaries of closed chats, idle-close and purge jobs (Phase 19) |
-| `ai-coaching` | Parent AI coaching tip and the shared AI access check (Phase 18); AI conventions in [ai.md](ai.md) |
+| `schools` | School/organization layer: create school, add/list school members |
+| `children` | Child profiles, role-to-child linking (teacher assignment, class roster) |
+| `consents` | Consent matrix — grant/get who-sees-what for a child |
+| `devices` | Push-notification device registration/unregistration |
+| `admin` | Platform admin: job queue inspection, operational summary |
+| `jobs` | HTTP surface of the Postgres-backed job queue (run-due trigger) |
 | `health` | Liveness and database connectivity probes |
 
 ### Common Infrastructure Modules
@@ -35,7 +36,7 @@ Shared infrastructure modules are marked `@Global()` when dependency injection i
 
 ## 2. Layout: Feature Folders per Use-Case
 
-Within domain modules, NeuroNest avoids traditional horizontal layering (controllers &rarr; services &rarr; repositories). Instead, code is organized by **vertical use-case slices**:
+Within domain modules, NeuroNestle avoids traditional horizontal layering (controllers &rarr; services &rarr; repositories). Instead, code is organized by **vertical use-case slices**:
 
 ```
 src/modules/auth/
@@ -116,7 +117,7 @@ Incoming Request
 
 ## 5. In-House Authentication Architecture
 
-NeuroNest uses a self-contained authentication architecture rather than external IDPs (Auth0, Cognito, Firebase):
+NeuroNestle uses a self-contained authentication architecture rather than external IDPs (Auth0, Cognito, Firebase):
 
 1. **Opaque Rotating Refresh Tokens**:
    - 32-byte cryptographically secure random tokens.
@@ -177,20 +178,9 @@ Background work (async email, stale-media expiry) runs on a small custom queue �
 - **Hosting:** Render free and Hostinger shared do not keep Node alive between requests. Accepted: nothing is lost (jobs live in Postgres); work resumes at the next start/request or admin trigger. First emails are sent by the kick in the same request. On an always-on VPS the sweep simply becomes reliable — no code change.
 - **Adding a job type:** register a handler in the owning module's `onModuleInit` (`JobHandlerRegistry.register`) and enqueue with `JobQueueService.enqueue(tx, spec)` followed by a post-commit `kick()`. SMS/push notifications are just new job types.
 
-### 5. Live Delivery: SSE and the Chat Event Bus (Phase 19)
-
-Chat uses server-sent events from Nest, with Postgres as the only store of message text. Two streams exist: the AI reply
-stream (`POST /ai-conversations/{id}/messages`, a manual response that is flushed on the first provider delta) and the
-parent↔expert event stream (`GET /conversations/{id}/events`, Nest `@Sse`). The event stream is an accelerator: the cursor
-read (`GET .../messages?afterSeq=`) is the correctness path, and each wake-up re-reads the database, so a lost event repairs
-itself. `ConversationEventBus` is an abstract class with an in-process implementation (ids only); it assumes **one backend
-instance**. For several instances, replace it with Postgres `LISTEN/NOTIFY` on a direct (non-pooled) connection. The
-per-user and per-conversation stream caps are also in-process. Hosting must not buffer `text/event-stream` (measured on Render
-staging; repeat on Hostinger before chat ships there); a 15 s heartbeat comment keeps proxies open.
-
-### 6. Forward-Compatible Data Modeling
+### 5. Forward-Compatible Data Modeling
 - **Relational Normalization (3NF)** ensures referential integrity as core data volume expands.
-- **PostgreSQL `jsonb`** is utilized for extensible schemas (clinical responses, flexible metadata, audit snapshots) without requiring disruptive schema migrations.
+- **PostgreSQL `jsonb`** is utilized for extensible schemas (flexible metadata, audit snapshots) without requiring disruptive schema migrations.
 
 ---
 
@@ -201,4 +191,3 @@ staging; repeat on Hostinger before chat ships there); a 15 s heartbeat comment 
 - [Testing Architecture](testing.md) — Unit test mocking, E2E test setup, guardrail suites.
 - [Authentication Sequences](auth-flows.md) — Step-by-step token flows and state transitions.
 - [Role-Based Access Control (RBAC)](rbac.md) — Static permission mapping and authorization guards.
-- [AI Conventions](ai.md) — AI port, safety rules, chat streaming, summaries, evals.

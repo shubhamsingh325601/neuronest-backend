@@ -1,14 +1,16 @@
-﻿import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+﻿import { ApiProperty } from '@nestjs/swagger';
 import { Child } from '@prisma/client';
-import { ClinicalProfileDto } from './clinical-profile.dto';
 
-/** Full representation of a child, as returned to its parent, an assigned clinician, or admin. */
+/** Full representation of a child, as returned to its parent, SENCo/Practice Lead, or admin. */
 export class ChildDto {
   @ApiProperty()
   id!: string;
 
-  @ApiProperty()
-  parentId!: string;
+  @ApiProperty({ type: String, nullable: true, description: 'Null for a school-added child with no linked parent account yet.' })
+  parentId!: string | null;
+
+  @ApiProperty({ type: String, nullable: true, description: 'Set when a school (SENCo/Practice Lead/platform admin) added this child.' })
+  schoolId!: string | null;
 
   @ApiProperty({ example: 'Alex' })
   name!: string;
@@ -32,13 +34,6 @@ export class ChildDto {
   })
   accommodations!: string | null;
 
-  @ApiPropertyOptional({
-    type: ClinicalProfileDto,
-    nullable: true,
-    description: 'Clinician-authored profile; null until a clinician writes one.',
-  })
-  clinicalProfile!: ClinicalProfileDto | null;
-
   @ApiProperty({ type: String, format: 'date-time' })
   createdAt!: Date;
 
@@ -49,13 +44,13 @@ export class ChildDto {
     return {
       id: row.id,
       parentId: row.parentId,
+      schoolId: row.schoolId,
       name: row.name,
       dateOfBirth: row.dateOfBirth,
       preferredName: row.preferredName,
       gender: row.gender,
       primaryLanguage: row.primaryLanguage,
       accommodations: row.accommodations,
-      clinicalProfile: (row.clinicalProfile as ClinicalProfileDto | null) ?? null,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     };

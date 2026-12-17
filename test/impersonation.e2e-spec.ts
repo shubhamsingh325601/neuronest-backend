@@ -1,9 +1,8 @@
 import request from 'supertest';
-import { PlanStatus, PlanTemplateStatus, Role, UserStatus } from '@prisma/client';
+import { Role, UserStatus } from '@prisma/client';
 import { AccessTokenService } from '@common/authz/access-token.service';
 import { PasswordService } from '@common/crypto/password.service';
 import { createTestApp, type TestContext } from './helpers/test-app';
-import { SseClient } from './helpers/sse-client';
 
 /**
  * TEMPORARY testing aid: an admin acts as a parent (admin site testing). Covers the safeguards and
@@ -56,18 +55,14 @@ describe('Admin impersonation (e2e)', () => {
     let expert: U;
     let clinician: U;
     let childId: string;
-    let baseUrl: string;
 
     beforeAll(async () => {
       setEnv({
         IMPERSONATION_ENABLED: 'true',
         IMPERSONATION_TTL_MIN: '30',
-        AI_ENABLED: 'true',
-        GOOGLE_GENERATIVE_AI_API_KEY: 'test-key-never-sent',
       });
       ctx = await createTestApp();
       await ctx.app.listen(0);
-      baseUrl = `http://127.0.0.1:${(ctx.app.getHttpServer().address() as { port: number }).port}`;
       const users = await makeUsers(ctx);
       http = users.http;
       admin = await users.create('imp-admin@example.com', Role.ADMIN);
@@ -80,33 +75,11 @@ describe('Admin impersonation (e2e)', () => {
           data: { parentId: parent.id, name: 'Alex', dateOfBirth: new Date('2019-05-14') },
         })
       ).id;
-      await ctx.prisma.expertChildAssignment.create({ data: { expertId: expert.id, childId } });
-      const template = await ctx.prisma.planTemplate.create({
-        data: { title: 'Sleep', status: PlanTemplateStatus.PUBLISHED, createdById: admin.id },
-      });
-      const plan = await ctx.prisma.plan.create({
-        data: {
-          childId,
-          planTemplateId: template.id,
-          startDate: new Date(),
-          createdById: admin.id,
-          status: PlanStatus.ACTIVE,
-        },
-      });
-      await ctx.prisma.planDay.create({
-        data: {
-          planId: plan.id,
-          dayNumber: 1,
-          title: 'Bedtime routine',
-          instructions: 'Dim the lights and read one short story.',
-        },
-      });
     });
     afterAll(async () => {
       await ctx.close();
       restoreEnv();
     });
-    beforeEach(() => ctx.ai.reset());
 
     const impersonate = (token: string, id: string) =>
       http().post(`/v1/users/${id}/impersonate`).set(auth(token)).send();
@@ -134,47 +107,6 @@ describe('Admin impersonation (e2e)', () => {
       const children = await http().get('/v1/children').set(auth(token));
       expect(children.status).toBe(200);
       expect(JSON.stringify(children.body)).toContain(childId);
-
-      // Guided AI chat: the admin is refused, the impersonated parent chats.
-      const asAdmin = await http().get('/v1/ai-chat/topics').set(auth(admin.token));
-      expect(asAdmin.status).toBe(403);
-      expect((await http().get('/v1/ai-chat/topics').set(auth(token))).status).toBe(200);
-      const chat = await http()
-        .post(`/v1/children/${childId}/ai-conversations`)
-        .set(auth(token))
-        .send({ topic: 'TODAYS_ACTIVITIES' });
-      expect(chat.status).toBe(201);
-      ctx.ai.willStreamChat({ deltas: ['Start with the story. ', 'Keep the lights low. '] });
-      const reply = await http()
-        .post(`/v1/ai-conversations/${chat.body.id}/messages`)
-        .set(auth(token))
-        .send({ text: 'How do I do tonight?', clientMessageId: 'imp-1' });
-      expect(reply.status).toBe(200);
-      expect(reply.text).toContain('event: done');
-    });
-
-    it('works for the chat with an expert, live events included', async () => {
-      const token = (await impersonate(admin.token, parent.id)).body.accessToken as string;
-      const created = await http()
-        .post(`/v1/children/${childId}/conversations`)
-        .set(auth(token))
-        .send();
-      expect(created.status).toBe(201);
-      const id = created.body.id as string;
-
-      const stream = await SseClient.open(`${baseUrl}/v1/conversations/${id}/events`, {
-        ...auth(expert.token),
-      });
-      expect(stream.status).toBe(200);
-      const sent = await http()
-        .post(`/v1/conversations/${id}/messages`)
-        .set(auth(token))
-        .send({ text: 'Hello from the admin site', clientMessageId: 'imp-h1' });
-      expect(sent.status).toBe(201);
-      expect(sent.body.sender).toBe('PARENT');
-
-      await stream.waitFor(() => stream.seqs().length === 1);
-      stream.close();
     });
 
     it('cannot change the password or deactivate the account while acting as the parent', async () => {

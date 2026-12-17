@@ -1,6 +1,6 @@
-# NeuroNest Backend — Technical Documentation
+# NeuroNestle Backend — Technical Documentation
 
-This directory contains the narrative and architectural documentation for the NeuroNest backend.
+This directory contains the narrative and architectural documentation for the NeuroNestle backend.
 
 While the live code and OpenAPI specification at `/docs` define **what** the system does, these documents capture the **why**, the architectural boundaries, the data design, and the operational guardrails.
 

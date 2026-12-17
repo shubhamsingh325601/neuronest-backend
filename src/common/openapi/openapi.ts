@@ -16,7 +16,7 @@ import { ProblemDetailsDto } from '@common/dto/problem-details.dto';
  */
 export function setupOpenApi(app: INestApplication): OpenAPIObject {
   const config = new DocumentBuilder()
-    .setTitle('NeuroNest API')
+    .setTitle('NeuroNestle API')
     .setDescription('Phase 1 — parent auth, clinician interest capture, admin bootstrap.')
     .setVersion('1.0')
     .addBearerAuth({ type: 'http', scheme: 'bearer', bearerFormat: 'JWT' }, 'bearer')
@@ -37,7 +37,7 @@ export function setupOpenApi(app: INestApplication): OpenAPIObject {
     '/docs',
     apiReference({
       content: document,
-      pageTitle: 'NeuroNest API Reference',
+      pageTitle: 'NeuroNestle API Reference',
       // Hide Scalar's own client-generator / dev-tools panel — this is an API
       // reference for this backend, not a place to advertise Scalar's tooling.
       showDeveloperTools: 'never',

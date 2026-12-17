@@ -132,8 +132,8 @@ describe('PermissionsGuard while impersonating', () => {
   );
 
   it('allows everything else a parent may do', () => {
-    expect(run(acting, 'ai-chat:send:self')()).toBe(true);
-    expect(run(acting, 'message:send')()).toBe(true);
+    expect(run(acting, 'child:read')()).toBe(true);
+    expect(run(acting, 'consent:read')()).toBe(true);
   });
 
   it('only an admin holds user:impersonate', () => {

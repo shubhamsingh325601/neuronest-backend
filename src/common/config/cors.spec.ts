@@ -42,7 +42,7 @@ describe('envValidationSchema CORS_ORIGINS', () => {
     APP_WEB_URL: 'http://localhost:5173',
     DATABASE_URL: 'postgresql://u:p@localhost:5432/db',
     JWT_ACCESS_SECRET: 'a-long-enough-secret-value',
-    EMAIL_FROM: 'NeuroNest <no-reply@neuronest.example>',
+    EMAIL_FROM: 'NeuroNestle <no-reply@neuronestle.example>',
   };
 
   it('defaults to empty outside production', () => {

@@ -28,26 +28,21 @@ describe('Parent profile updates (e2e)', () => {
   let parent: { id: string; token: string };
   let otherParent: { id: string; token: string };
   let clinician: { id: string; token: string };
-  let strangerClinician: { id: string; token: string };
   let admin: { id: string; token: string };
   let childId: string;
 
   beforeAll(async () => {
     ctx = await createTestApp();
-    [parent, otherParent, clinician, strangerClinician, admin] = await Promise.all([
+    [parent, otherParent, clinician, admin] = await Promise.all([
       createLoggedInUser('pp-parent@example.com', Role.PARENT),
       createLoggedInUser('pp-other@example.com', Role.PARENT),
       createLoggedInUser('pp-clinician@example.com', Role.CLINICIAN),
-      createLoggedInUser('pp-stranger@example.com', Role.CLINICIAN),
       createLoggedInUser('pp-admin@example.com', Role.ADMIN),
     ]);
     const child = await ctx.prisma.child.create({
       data: { parentId: parent.id, name: 'Alex', dateOfBirth: new Date('2019-05-14') },
     });
     childId = child.id;
-    await ctx.prisma.clinicianChildAssignment.create({
-      data: { clinicianId: clinician.id, childId, assignedByAdminId: admin.id },
-    });
   });
   afterAll(async () => {
     await ctx.close();
@@ -101,7 +96,6 @@ describe('Parent profile updates (e2e)', () => {
         gender: 'Male',
         primaryLanguage: 'English',
         accommodations: 'Dim lights',
-        clinicalProfile: null,
       });
 
       const cleared = await http()
@@ -139,84 +133,6 @@ describe('Parent profile updates (e2e)', () => {
         .set(auth(parent.token))
         .send({ name: 'Zed' });
       expect(missing.status).toBe(404);
-    });
-  });
-
-  describe('PUT /v1/children/{id}/clinical-profile', () => {
-    const profile = {
-      currentStage: 'Emerging',
-      primaryCareFocus: 'Three-word requests',
-      strengths: [{ title: 'Pattern play', description: 'Loves puzzles', icon: 'puzzle' }],
-      sensoryTraits: [
-        {
-          domain: 'Auditory',
-          sensitivityLevel: 'HIGH',
-          triggers: ['Hand dryer'],
-          accommodations: ['Headphones'],
-        },
-      ],
-      calmingPreferences: [{ title: 'Deep pressure', technique: 'Weighted blanket' }],
-      communication: {
-        expressiveMode: 'Single words',
-        receptiveUnderstanding: 'Good',
-        preferredPrompts: ['Show me'],
-      },
-    };
-
-    it('lets an assigned clinician set it and the parent read it back', async () => {
-      const res = await http()
-        .put(`/v1/children/${childId}/clinical-profile`)
-        .set(auth(clinician.token))
-        .send(profile);
-      expect(res.status).toBe(200);
-      expect(res.body.clinicalProfile.strengths[0].title).toBe('Pattern play');
-
-      const read = await http().get(`/v1/children/${childId}`).set(auth(parent.token));
-      expect(read.body.clinicalProfile.sensoryTraits[0].sensitivityLevel).toBe('HIGH');
-    });
-
-    it('lets an admin set it but not the parent or an unassigned clinician', async () => {
-      expect(
-        (
-          await http()
-            .put(`/v1/children/${childId}/clinical-profile`)
-            .set(auth(admin.token))
-            .send(profile)
-        ).status,
-      ).toBe(200);
-      expect(
-        (
-          await http()
-            .put(`/v1/children/${childId}/clinical-profile`)
-            .set(auth(parent.token))
-            .send(profile)
-        ).status,
-      ).toBe(403);
-      expect(
-        (
-          await http()
-            .put(`/v1/children/${childId}/clinical-profile`)
-            .set(auth(strangerClinician.token))
-            .send(profile)
-        ).status,
-      ).toBe(403);
-    });
-
-    it('validates the sensitivity level and array sizes', async () => {
-      const bad = {
-        ...profile,
-        sensoryTraits: [
-          { domain: 'Auditory', sensitivityLevel: 'EXTREME', triggers: [], accommodations: [] },
-        ],
-      };
-      expect(
-        (
-          await http()
-            .put(`/v1/children/${childId}/clinical-profile`)
-            .set(auth(clinician.token))
-            .send(bad)
-        ).status,
-      ).toBe(400);
     });
   });
 });

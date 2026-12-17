@@ -9,7 +9,7 @@ import * as argon2 from 'argon2';
  * re-running updates the name and password hash but never creates a duplicate.
  *
  *   ADMIN_EMAIL, ADMIN_PASSWORD  (required)
- *   ADMIN_NAME                   (optional, defaults to "NeuroNest Admin")
+ *   ADMIN_NAME                   (optional, defaults to "NeuroNestle Admin")
  *
  * Also seeds the starter plan templates from `prisma/seed-data/plan-templates.json`
  * (plan 0016), matched by title — an existing template is left untouched so published
@@ -30,7 +30,7 @@ const prisma = new PrismaClient();
 async function main(): Promise<void> {
   const email = process.env.ADMIN_EMAIL?.toLowerCase().trim();
   const password = process.env.ADMIN_PASSWORD;
-  const name = process.env.ADMIN_NAME?.trim() || 'NeuroNest Admin';
+  const name = process.env.ADMIN_NAME?.trim() || 'NeuroNestle Admin';
 
   if (!email || !password) {
     throw new Error('ADMIN_EMAIL and ADMIN_PASSWORD must be set to seed the admin account.');

@@ -228,10 +228,54 @@ The central Core Care Domain subject. A child never authenticates — no `email`
 | Field | Type | Notes |
 |-------|------|-------|
 | `id` | uuid PK | |
-| `parentId` | uuid FK → `User`, **unique** | DB-enforces the locked business rule "exactly one child per parent" from the child side — a parent cannot own a second `Child` row. `onDelete: Cascade`. |
+| `parentId` | uuid FK → `User`, **unique**, nullable | DB-enforces the locked business rule "exactly one child per parent" from the child side — a parent cannot own a second `Child` row. `onDelete: Cascade`. **Nullable since NeuroNestle M1.3**: a child added by a school (SENCo/Practice Lead/platform admin — see below) has no parent account yet; the rule above still holds whenever it *is* set. |
+| `schoolId` | uuid FK → `School`, nullable | **NeuroNestle M1.3.** Set when the child was added by a school rather than self-registered by a parent; null for every legacy/parent-created child. `onDelete: Cascade`. A child is never both self-registered and school-added in M1 — the two creation paths are mutually exclusive (`POST /v1/children` vs `POST /v1/schools/{id}/children`) — so `parentId` and `schoolId` are not both set on the same row yet. Linking an existing parent-owned child to a school, or inviting a parent for a school-added child, is M2+ (no screen needs it this milestone). |
 | `name` | string | |
 | `dateOfBirth` | `Date` (`@db.Date`, no time component) | A birthdate has no meaningful time-of-day. |
 | `createdAt` / `updatedAt` | DateTime | |
+
+## `TeacherChildAssignment` (`teacher_child_assignments`) — NeuroNestle M1.3
+
+Many-to-many join between `User` (`role = TEACHER_TA`) and `Child`, assigned by the
+child's school SENCo-admin or Practice Lead. Mirrors `ClinicianChildAssignment` below
+exactly, and is what a `TEACHER_TA`'s `child:read:class` permission scopes against
+(`docs/rbac.md`).
+
+| Field | Type | Notes |
+|-------|------|-------|
+| `id` | uuid PK | |
+| `teacherId` | uuid FK → `User` | `onDelete: Cascade`. |
+| `childId` | uuid FK → `Child` | `onDelete: Cascade`. |
+| `assignedById` | uuid FK → `User` | Audit-only — which SENCo/Practice Lead made the assignment. `onDelete: Restrict`, same rationale as `ClinicianChildAssignment.assignedByAdminId`. |
+| `createdAt` | DateTime | |
+
+Constraints: `@@unique([teacherId, childId])`, `@@index([childId])`. **Intentionally not
+modeled yet:** no unassign/removal support (no screen needs it this milestone, same as
+`ClinicianChildAssignment` at Phase 4).
+
+## `ChildConsentGrant` (`child_consent_grants`) — NeuroNestle M1.3
+
+The NeuroNestle "consent matrix" (`NEURONESTLE_PLAN.md` §M1.3): per child, per data
+category, whether the parent has consented to that category being shared with the
+child's school. **Nothing reads a grant yet** — M1's output is "consent matrix stored
+but not yet consumed"; M2's sharing features (Voice Bridge, Child Passport, Evidence
+Pack) are the intended future readers.
+
+| Field | Type | Notes |
+|-------|------|-------|
+| `id` | uuid PK | |
+| `childId` | uuid FK → `Child` | `onDelete: Cascade`. |
+| `category` | `ConsentCategory` enum (`QUICK_LOGS` / `STRATEGIES` / `GOALS` / `REVIEWS` / `PASSPORT`) | Named after the M2/M3 feature each will gate. |
+| `grantedById` | uuid FK → `User` | The granting parent. `onDelete: Restrict` — same audit rationale as `MediaConsent.grantedById`. |
+| `grantedAt` | DateTime | Set on first grant and on every re-grant after a withdrawal. |
+| `revokedAt` | DateTime? | Null while granted. |
+| `updatedAt` | DateTime | |
+
+Constraints: `@@unique([childId, category])`, `@@index([childId])`. **Deliberately not
+append-only**, unlike `MediaConsent`: one mutable row is toggled in place rather than a
+new row inserted per grant/withdraw, because nothing consumes a grant yet, so there is
+no sharing decision to audit a history trail against. Revisit (append-only, like
+`MediaConsent`) if a real M2 sharing feature needs one.
 
 ## `ClinicianChildAssignment` (`clinician_child_assignments`) — Phase 4
 

@@ -17,13 +17,6 @@ process.env.ARGON2_TIME_COST = '1';
 process.env.JOBS_ENABLED = 'false';
 process.env.JOBS_KICK_MODE = 'inline';
 
-// AI (plan 0018): off by default, never any provider key, and no request may leave the machine.
-// Tests that exercise AI use FakeAiService (or a mock model); a live call from CI is a bug.
-process.env.AI_ENABLED = 'false';
-delete process.env.GOOGLE_GENERATIVE_AI_API_KEY;
-delete process.env.ANTHROPIC_API_KEY;
-delete process.env.OPENAI_API_KEY;
-
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
 const realFetch = globalThis.fetch;
 globalThis.fetch = ((input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {

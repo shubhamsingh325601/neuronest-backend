@@ -1,8 +1,8 @@
-# NeuroNest — Backend API
+# NeuroNestle — Backend API
 
-NeuroNest is an AI-assisted therapy platform designed for children with autism and ADHD. Parents and guardians manage a child's care plans and developmental progress, clinicians collaborate via structured caseload workflows, and system administrators oversee platform governance.
+NeuroNestle is a unified, role-based therapy-support platform for children with autism and ADHD — no AI/ML. Schools (SENCo/admins, teachers/TAs, cover staff), parents/carers, children, and a NeuroNestle Practice Lead share one app with consent-based information sharing between roles; system administrators oversee platform governance.
 
-This repository hosts the **NeuroNest Backend API**, built as a modular monolith in NestJS and PostgreSQL.
+This repository hosts the **NeuroNestle Backend API**, built as a modular monolith in NestJS and PostgreSQL.
 
 ---
 
@@ -88,9 +88,9 @@ Email goes through the provider-agnostic `EmailService`; `EMAIL_PROVIDER` picks 
 
 | Stage | Provider | `EMAIL_FROM` | Who can receive |
 |---|---|---|---|
-| **1 — no domain** | `resend` | `NeuroNest <onboarding@resend.dev>` | Only the Resend account owner's address (403 `validation_error` otherwise) |
-| **1 — no domain** | `brevo` | `NeuroNest <you@gmail.com>` (a sender verified in Brevo) | Anyone; 300 messages/day on the free plan |
-| **2 — verified domain** | `resend` (or `brevo`) | `NeuroNest <no-reply@mail.yourdomain.com>` | Anyone |
+| **1 — no domain** | `resend` | `NeuroNestle <onboarding@resend.dev>` | Only the Resend account owner's address (403 `validation_error` otherwise) |
+| **1 — no domain** | `brevo` | `NeuroNestle <you@gmail.com>` (a sender verified in Brevo) | Anyone; 300 messages/day on the free plan |
+| **2 — verified domain** | `resend` (or `brevo`) | `NeuroNestle <no-reply@mail.yourdomain.com>` | Anyone |
 
 - **Resend rules** (from the [Resend error reference](https://resend.com/docs/api-reference/errors)): an unverified `from` domain returns 403 `validation_error` ("domain is not verified"); without a verified domain you can only send test emails to your own address. Stage 2: add the domain in Resend, publish its SPF/DKIM DNS records, wait for "Verified", then change `EMAIL_FROM`.
 - **Brevo**: create an API key (SMTP & API → API Keys), add and verify a sender address (Senders & IP → Senders; Brevo emails a confirmation link), then set `EMAIL_PROVIDER=brevo`, `BREVO_API_KEY` and `EMAIL_FROM` to that exact address. A `from` that is not a verified sender is rejected with 400. Mail from a free-mail sender (gmail.com) may land in spam; verify a domain for production.
@@ -101,7 +101,7 @@ Email goes through the provider-agnostic `EmailService`; `EMAIL_PROVIDER` picks 
 
 ## 5. Database Architecture & Workflows
 
-NeuroNest operates a dual-database model ensuring development and automated testing never interfere:
+NeuroNestle operates a dual-database model ensuring development and automated testing never interfere:
 
 - **Development Database (`DATABASE_URL`)**: Persistent database for local development, migrations, and manual testing.
 - **Test Database (`TEST_DATABASE_URL`)**: Isolated local Docker Postgres database truncated between automated E2E suites.

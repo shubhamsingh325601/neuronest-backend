@@ -8,7 +8,7 @@ describe('BrevoEmailService', () => {
   let errorSpy: jest.SpyInstance;
   let warnSpy: jest.SpyInstance;
 
-  function build(brevoApiKey = 'xkeysib-secret-value', from = 'NeuroNest <me@gmail.com>') {
+  function build(brevoApiKey = 'xkeysib-secret-value', from = 'NeuroNestle <me@gmail.com>') {
     const values: Record<string, unknown> = {
       email: { provider: 'brevo', resendApiKey: '', brevoApiKey, from },
       verification: { emailTtlMin: 10, passwordResetTtlMin: 60, accountSetupTtlHours: 72 },
@@ -39,7 +39,7 @@ describe('BrevoEmailService', () => {
     expect(init.headers['api-key']).toBe('xkeysib-secret-value');
     const body = JSON.parse(init.body);
     expect(body).toMatchObject({
-      sender: { name: 'NeuroNest', email: 'me@gmail.com' },
+      sender: { name: 'NeuroNestle', email: 'me@gmail.com' },
       to: [{ email: 'parent@gmail.com' }],
       subject: expect.stringContaining('verification code'),
       textContent: expect.stringContaining('123456'),

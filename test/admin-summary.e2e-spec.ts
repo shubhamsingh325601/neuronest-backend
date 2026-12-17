@@ -29,25 +29,13 @@ describe('Admin summary (e2e)', () => {
 
   let admin: { id: string; token: string };
   let parent: { id: string; token: string };
-  let clinician: { id: string; token: string };
-  let childId: string;
 
   beforeAll(async () => {
     ctx = await createTestApp();
-    [admin, parent, clinician] = await Promise.all([
+    [admin, parent] = await Promise.all([
       createLoggedInUser('summary-admin@example.com', Role.ADMIN),
       createLoggedInUser('summary-parent@example.com', Role.PARENT),
-      createLoggedInUser('summary-clinician@example.com', Role.CLINICIAN),
     ]);
-
-    const child = await asToken(parent.token)(
-      http().post('/v1/children').send({ name: 'Alex', dateOfBirth: '2019-05-14' }),
-    );
-    childId = child.body.id as string;
-
-    await asToken(admin.token)(
-      http().post(`/v1/children/${childId}/clinicians`).send({ clinicianId: clinician.id }),
-    );
   });
   afterAll(async () => {
     await ctx.close();
@@ -63,17 +51,10 @@ describe('Admin summary (e2e)', () => {
     const res = await asToken(admin.token)(http().get('/v1/admin/summary'));
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({
-      invitedClinicians: expect.any(Number),
-      activeClinicians: expect.any(Number),
       activeParents: expect.any(Number),
-      activePlans: expect.any(Number),
-      childrenWithAssignedClinician: expect.any(Number),
-      childrenWithoutClinician: expect.any(Number),
       deadJobs: expect.any(Number),
     });
-    expect(res.body).not.toHaveProperty('pendingClinicianApplications');
-    expect(res.body.activeClinicians).toBeGreaterThanOrEqual(1);
+    expect(res.body).not.toHaveProperty('activeClinicians');
     expect(res.body.activeParents).toBeGreaterThanOrEqual(1);
-    expect(res.body.childrenWithAssignedClinician).toBeGreaterThanOrEqual(1);
   });
 });

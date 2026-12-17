@@ -1,7 +1,7 @@
 {
-  "name": "neuro-nest-backend",
+  "name": "neuronestle-backend",
   "version": "0.1.0",
-  "description": "NeuroNest backend — AI-assisted therapy for children with autism / ADHD. Phase 1: auth & onboarding foundation.",
+  "description": "NeuroNestle backend — unified role-based therapy-support platform for children with autism / ADHD.",
   "author": "",
   "private": true,
   "license": "UNLICENSED",

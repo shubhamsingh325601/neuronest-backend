@@ -5,7 +5,6 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { SentryModule } from '@sentry/nestjs/setup';
 import { configuration, type AppConfig } from '@common/config/configuration';
 import { envValidationSchema } from '@common/config/env.validation';
-import { AiModule } from '@common/ai/ai.module';
 import { AuthzModule } from '@common/authz/authz.module';
 import { JwtAuthGuard } from '@common/authz/jwt-auth.guard';
 import { PermissionsGuard } from '@common/authz/permissions.guard';
@@ -19,23 +18,13 @@ import { AppThrottlerGuard } from '@common/throttler/app-throttler.guard';
 import { PrismaModule } from '@common/prisma/prisma.module';
 import { AdminModule } from '@modules/admin/admin.module';
 import { AuthModule } from '@modules/auth/auth.module';
-import { CallLogsModule } from '@modules/call-logs/call-logs.module';
 import { ChildrenModule } from '@modules/children/children.module';
-import { CoachingModule } from '@modules/coaching/coaching.module';
 import { DevicesModule } from '@modules/devices/devices.module';
-import { ProgressModule } from '@modules/progress/progress.module';
-import { CarePlanModule } from '@modules/care-plan/care-plan.module';
-import { AppointmentsModule } from '@modules/appointments/appointments.module';
-import { AiCoachingModule } from '@modules/ai-coaching/ai-coaching.module';
 import { ConsentsModule } from '@modules/consents/consents.module';
-import { ConversationsModule } from '@modules/conversations/conversations.module';
-import { CliniciansModule } from '@modules/clinicians/clinicians.module';
-import { ExpertsModule } from '@modules/experts/experts.module';
 import { JobsHttpModule } from '@modules/jobs/jobs.module';
 import { HealthModule } from '@modules/health/health.module';
-import { MediaModule } from '@modules/media/media.module';
-import { PlansModule } from '@modules/plans/plans.module';
 import { UsersModule } from '@modules/users/users.module';
+import { SchoolsModule } from '@modules/schools/schools.module';
 
 @Module({
   imports: [
@@ -59,7 +48,6 @@ import { UsersModule } from '@modules/users/users.module';
     PrismaModule,
     CryptoModule,
     EmailModule,
-    AiModule,
     JobsModule,
     MediaStorageModule,
     PushModule,
@@ -67,20 +55,10 @@ import { UsersModule } from '@modules/users/users.module';
 
     AuthModule,
     UsersModule,
+    SchoolsModule,
     DevicesModule,
-    CliniciansModule,
-    ExpertsModule,
-    ConversationsModule,
     ChildrenModule,
     ConsentsModule,
-    CoachingModule,
-    ProgressModule,
-    CarePlanModule,
-    AppointmentsModule,
-    AiCoachingModule,
-    MediaModule,
-    PlansModule,
-    CallLogsModule,
     HealthModule,
     JobsHttpModule,
     AdminModule,

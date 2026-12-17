@@ -1,12 +1,12 @@
 # Database and Docker Architecture
 
-This document defines the database architecture, schema conventions, Docker containerization, and Prisma migration workflows for the NeuroNest backend.
+This document defines the database architecture, schema conventions, Docker containerization, and Prisma migration workflows for the NeuroNestle backend.
 
 ---
 
 ## 1. Architectural Principles
 
-NeuroNest uses **PostgreSQL 16** managed through **Prisma 6** as an Object-Relational Mapping (ORM) and schema migration engine.
+NeuroNestle uses **PostgreSQL 16** managed through **Prisma 6** as an Object-Relational Mapping (ORM) and schema migration engine.
 
 - **Prisma is the Data Layer**: There is no hand-written repository layer. Services inject `PrismaService` directly and interact with strongly typed models.
 - **Relational Normalization (3NF)**: Core domain models are structured in third normal form (3NF). Data consistency, referential integrity, and domain invariants are enforced at the database level using foreign keys, unique constraints, and enums.

@@ -104,7 +104,7 @@ export class FcmPushService extends PushService {
   /** Dry-run send at boot, so wrong credentials or a disabled FCM API show up in the logs on deploy. */
   private async verifyCredentials(): Promise<void> {
     try {
-      await getMessaging().send({ token: 'neuronest-startup-check', data: { check: '1' } }, true);
+      await getMessaging().send({ token: 'neuronestle-startup-check', data: { check: '1' } }, true);
       this.logger.log('Firebase credentials verified');
     } catch (err) {
       const code = (err as { code?: string }).code ?? '';

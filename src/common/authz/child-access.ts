@@ -35,7 +35,7 @@ export async function assertChildAccess(
   childId: string,
   caller: AuthenticatedUser,
   mode: 'read' | 'parent-write',
-): Promise<{ id: string; parentId: string }> {
+): Promise<{ id: string; parentId: string | null }> {
   const child = await prisma.child.findUnique({
     where: { id: childId },
     select: { id: true, parentId: true },

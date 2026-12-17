@@ -70,60 +70,6 @@ export interface AppConfig {
     /** Empty = the machine trigger `POST /v1/jobs/run-due` is disabled (404). */
     runToken: string;
   };
-  media: {
-    /** A media row still PENDING after this many hours is flipped to FAILED by the sweep. */
-    pendingTtlHours: number;
-  };
-  ai: {
-    enabled: boolean;
-    /** `provider:model`, e.g. `google:gemini-3.5-flash-lite`. */
-    model: string;
-    /** Optional second attempt, same shape as `model`. Empty = none. */
-    fallbackModel: string;
-    /** Operator attestation that the provider account may receive real child-related data (gate G1). */
-    allowRealData: boolean;
-    timeoutMs: number;
-    maxOutputTokens: number;
-    userDailyLimit: number;
-    dailyRequestBudget: number;
-    outputRetentionDays: number;
-  };
-  /** Guided AI chat caps (plan 0019 section 6.4). */
-  aiChat: {
-    /** Strikes (off-topic replies) after which the conversation is closed. */
-    offTopicLimit: number;
-    maxMessageChars: number;
-    /** Parent messages per user per Pacific day, across all AI chats. */
-    dailyMessages: number;
-    /** Parent messages per conversation. */
-    maxTurns: number;
-    /** Earlier messages sent to the model as history. */
-    historyMessages: number;
-    maxOutputTokens: number;
-    /** Upper bound for one streamed reply. */
-    totalTimeoutMs: number;
-    /**
-     * Longest wait for the first piece of text. The SDK's chunk timeout (`ai.timeoutMs`) only starts once the
-     * provider has answered the request, so it cannot cut a provider that is slow to start (plan 0019 section 14).
-     */
-    firstTokenTimeoutMs: number;
-    /** Overrides the per-model default thinking limit (`chatThinking`); empty keeps the default. */
-    thinkingLevel: '' | 'minimal' | 'low' | 'medium' | 'high';
-  };
-  conversations: {
-    /** An OPEN conversation with no message for this many hours is closed by the sweep. */
-    idleCloseHours: number;
-    /** Raw messages are purged this many days after close, once the summary is READY. */
-    purgeIdleDays: number;
-    /** Hard backstop: purge this many days after close even without a READY summary. */
-    purgeBackstopDays: number;
-    /** Live event streams (`GET /conversations/{id}/events`) one user may hold open at once. */
-    maxStreamsPerUser: number;
-    /** Live event streams open on one conversation at once (two people, a few devices each). */
-    maxStreamsPerConversation: number;
-    /** Heartbeat of those streams; also when access is re-checked. Keep it below proxy idle timeouts. */
-    streamHeartbeatMs: number;
-  };
   /**
    * TEMPORARY testing aid: an ADMIN may mint a short-lived token that acts as a PARENT
    * (`POST /admin/users/{id}/impersonate`). Off by default; remove before real families use the app.
@@ -207,43 +153,6 @@ export const configuration = (): AppConfig => ({
     kickMode: process.env.JOBS_KICK_MODE === 'inline' ? 'inline' : 'async',
     runToken: process.env.JOBS_RUN_TOKEN ?? '',
   },
-  media: {
-    pendingTtlHours: parseInt(process.env.MEDIA_PENDING_TTL_HOURS ?? '24', 10),
-  },
-  ai: {
-    enabled: process.env.AI_ENABLED === 'true',
-    model: process.env.AI_MODEL ?? 'google:gemini-3.5-flash-lite',
-    fallbackModel: process.env.AI_FALLBACK_MODEL ?? '',
-    allowRealData: process.env.AI_ALLOW_REAL_DATA === 'true',
-    timeoutMs: parseInt(process.env.AI_TIMEOUT_MS ?? '10000', 10),
-    maxOutputTokens: parseInt(process.env.AI_MAX_OUTPUT_TOKENS ?? '700', 10),
-    userDailyLimit: parseInt(process.env.AI_USER_DAILY_LIMIT ?? '3', 10),
-    dailyRequestBudget: parseInt(process.env.AI_DAILY_REQUEST_BUDGET ?? '400', 10),
-    outputRetentionDays: parseInt(process.env.AI_OUTPUT_RETENTION_DAYS ?? '14', 10),
-  },
-  aiChat: {
-    offTopicLimit: parseInt(process.env.AI_CHAT_OFF_TOPIC_LIMIT ?? '3', 10),
-    maxMessageChars: parseInt(process.env.AI_CHAT_MAX_MESSAGE_CHARS ?? '1000', 10),
-    dailyMessages: parseInt(process.env.AI_CHAT_DAILY_MESSAGES ?? '30', 10),
-    maxTurns: parseInt(process.env.AI_CHAT_MAX_TURNS ?? '40', 10),
-    historyMessages: parseInt(process.env.AI_CHAT_HISTORY_MESSAGES ?? '10', 10),
-    maxOutputTokens: parseInt(process.env.AI_CHAT_MAX_OUTPUT_TOKENS ?? '400', 10),
-    totalTimeoutMs: parseInt(process.env.AI_CHAT_TOTAL_TIMEOUT_MS ?? '60000', 10),
-    firstTokenTimeoutMs: parseInt(process.env.AI_CHAT_FIRST_TOKEN_TIMEOUT_MS ?? '20000', 10),
-    thinkingLevel: (process.env.AI_CHAT_THINKING_LEVEL ??
-      '') as AppConfig['aiChat']['thinkingLevel'],
-  },
-  conversations: {
-    idleCloseHours: parseInt(process.env.CONVERSATION_IDLE_CLOSE_HOURS ?? '24', 10),
-    purgeIdleDays: parseInt(process.env.CONVERSATION_PURGE_IDLE_DAYS ?? '7', 10),
-    purgeBackstopDays: parseInt(process.env.CONVERSATION_PURGE_BACKSTOP_DAYS ?? '30', 10),
-    maxStreamsPerUser: parseInt(process.env.CONVERSATION_STREAMS_PER_USER ?? '5', 10),
-    maxStreamsPerConversation: parseInt(
-      process.env.CONVERSATION_STREAMS_PER_CONVERSATION ?? '4',
-      10,
-    ),
-    streamHeartbeatMs: parseInt(process.env.CONVERSATION_STREAM_HEARTBEAT_MS ?? '15000', 10),
-  },
   impersonation: {
     enabled: process.env.IMPERSONATION_ENABLED === 'true',
     ttlMin: parseInt(process.env.IMPERSONATION_TTL_MIN ?? '60', 10),
@@ -256,6 +165,6 @@ export const configuration = (): AppConfig => ({
   admin: {
     email: process.env.ADMIN_EMAIL ?? '',
     password: process.env.ADMIN_PASSWORD ?? '',
-    name: process.env.ADMIN_NAME ?? 'NeuroNest Admin',
+    name: process.env.ADMIN_NAME ?? 'NeuroNestle Admin',
   },
 });

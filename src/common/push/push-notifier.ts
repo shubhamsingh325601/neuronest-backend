@@ -46,6 +46,10 @@ export class PushNotifier {
         this.logger.warn({ childId }, 'push skipped: child not found');
         return;
       }
+      if (!child.parentId) {
+        this.logger.log({ childId }, 'push skipped: child has no linked parent account');
+        return;
+      }
       const preferences = await this.prisma.userPreference.findUnique({
         where: { userId: child.parentId },
         select: { appointmentReminders: true },

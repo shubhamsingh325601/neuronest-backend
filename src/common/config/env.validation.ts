@@ -1,46 +1,6 @@
 import * as Joi from 'joi';
 import { parseCorsOrigins } from './cors';
 
-/** `provider:model` for the three providers the AI module can load. */
-const AI_MODEL_PATTERN = /^(google|anthropic|openai):[A-Za-z0-9._-]+$/;
-
-const AI_PROVIDER_KEYS: Record<string, string> = {
-  google: 'GOOGLE_GENERATIVE_AI_API_KEY',
-  anthropic: 'ANTHROPIC_API_KEY',
-  openai: 'OPENAI_API_KEY',
-};
-
-/**
- * Cross-field AI rules (plan 0018). Only enforced when `AI_ENABLED=true`:
- * - every provider named in `AI_MODEL` / `AI_FALLBACK_MODEL` needs its API key;
- * - gate G1: production may not run AI unless the operator attests the provider account is
- *   cleared for real child-related data (`AI_ALLOW_REAL_DATA=true`). The free tier never is.
- */
-export function validateAiEnv(env: Record<string, unknown>, helpers: Joi.CustomHelpers): unknown {
-  if (env.AI_ENABLED !== true) return env;
-
-  for (const modelKey of ['AI_MODEL', 'AI_FALLBACK_MODEL'] as const) {
-    const value = env[modelKey];
-    if (typeof value !== 'string' || value === '') continue;
-    const keyName = AI_PROVIDER_KEYS[value.split(':')[0]];
-    if (!env[keyName]) {
-      return helpers.message({
-        custom: `${keyName} is required when AI_ENABLED=true and ${modelKey} uses that provider`,
-      });
-    }
-  }
-
-  if (env.NODE_ENV === 'production' && env.AI_ALLOW_REAL_DATA !== true) {
-    return helpers.message({
-      custom:
-        'AI_ENABLED=true in production requires AI_ALLOW_REAL_DATA=true: set it only after the AI ' +
-        'provider account is on terms that forbid training on inputs and legal has approved ' +
-        '(plan 0018 gates G1/G2). The free tier does not qualify.',
-    });
-  }
-  return env;
-}
-
 /**
  * Cross-field email rules. Production only (dev/test degrade to logging the message):
  * - the selected provider must have its credentials (an empty key/password makes the service log
@@ -164,50 +124,6 @@ export const envValidationSchema = Joi.object({
   // disabled (404). When set it must be a long random value.
   JOBS_RUN_TOKEN: Joi.string().min(32).allow('').default(''),
 
-  // A media upload ticket still PENDING after this long is expired to FAILED (plan 0011 B-8).
-  // Generous so a slow upload is never failed under the parent.
-  MEDIA_PENDING_TTL_HOURS: Joi.number().integer().min(1).default(24),
-
-  // AI foundation (plan 0018). Off by default; the cross-field rules at the bottom of this schema
-  // (provider keys, production real-data gate) only apply when AI_ENABLED=true.
-  AI_ENABLED: Joi.boolean().default(false),
-  AI_MODEL: Joi.string().pattern(AI_MODEL_PATTERN).default('google:gemini-3.5-flash-lite'),
-  AI_FALLBACK_MODEL: Joi.string().pattern(AI_MODEL_PATTERN).allow('').default(''),
-  GOOGLE_GENERATIVE_AI_API_KEY: Joi.string().allow('').default(''),
-  ANTHROPIC_API_KEY: Joi.string().allow('').default(''),
-  OPENAI_API_KEY: Joi.string().allow('').default(''),
-  AI_ALLOW_REAL_DATA: Joi.boolean().default(false),
-  AI_TIMEOUT_MS: Joi.number().integer().min(1000).max(60000).default(10000),
-  AI_MAX_OUTPUT_TOKENS: Joi.number().integer().min(50).max(8192).default(700),
-  AI_USER_DAILY_LIMIT: Joi.number().integer().min(1).default(3),
-  AI_DAILY_REQUEST_BUDGET: Joi.number().integer().min(1).default(400),
-  AI_OUTPUT_RETENTION_DAYS: Joi.number().integer().min(1).default(14),
-
-  // Guided AI chat caps (plan 0019 section 6.4).
-  AI_CHAT_OFF_TOPIC_LIMIT: Joi.number().integer().min(1).default(3),
-  AI_CHAT_MAX_MESSAGE_CHARS: Joi.number().integer().min(1).max(2000).default(1000),
-  AI_CHAT_DAILY_MESSAGES: Joi.number().integer().min(1).default(30),
-  AI_CHAT_MAX_TURNS: Joi.number().integer().min(1).default(40),
-  AI_CHAT_HISTORY_MESSAGES: Joi.number().integer().min(0).max(50).default(10),
-  AI_CHAT_MAX_OUTPUT_TOKENS: Joi.number().integer().min(50).max(8192).default(400),
-  AI_CHAT_TOTAL_TIMEOUT_MS: Joi.number().integer().min(5000).max(300000).default(60000),
-  AI_CHAT_FIRST_TOKEN_TIMEOUT_MS: Joi.number().integer().min(2000).max(120000).default(20000),
-  AI_CHAT_THINKING_LEVEL: Joi.string().valid('', 'minimal', 'low', 'medium', 'high').default(''),
-
-  // Conversation retention (plan 0019 section 8). The backstop may not come before the normal purge.
-  CONVERSATION_IDLE_CLOSE_HOURS: Joi.number().integer().min(1).default(24),
-  CONVERSATION_PURGE_IDLE_DAYS: Joi.number().integer().min(1).default(7),
-  CONVERSATION_PURGE_BACKSTOP_DAYS: Joi.number()
-    .integer()
-    .min(Joi.ref('CONVERSATION_PURGE_IDLE_DAYS'))
-    .default(30),
-
-  // Live chat events (plan 0019 section 13, step 6.1). Caps on open SSE connections, and the
-  // heartbeat interval (below the 30 to 60 s idle timeouts of common proxies).
-  CONVERSATION_STREAMS_PER_USER: Joi.number().integer().min(1).max(50).default(5),
-  CONVERSATION_STREAMS_PER_CONVERSATION: Joi.number().integer().min(1).max(50).default(4),
-  CONVERSATION_STREAM_HEARTBEAT_MS: Joi.number().integer().min(50).max(55000).default(15000),
-
   // TEMPORARY testing aid: admin impersonation of a parent. Off by default.
   IMPERSONATION_ENABLED: Joi.boolean().default(false),
   IMPERSONATION_TTL_MIN: Joi.number().integer().min(1).max(480).default(60),
@@ -222,10 +138,8 @@ export const envValidationSchema = Joi.object({
   APP_ENV: Joi.string().allow('').default(''),
 
   // Seed-only — not required for the app to boot. `tlds: false` so dev-only
-  // addresses like `admin@neuronest.local` (no IANA TLD) are accepted.
+  // addresses like `admin@neuronestle.local` (no IANA TLD) are accepted.
   ADMIN_EMAIL: Joi.string().email({ tlds: false }).allow('').default(''),
   ADMIN_PASSWORD: Joi.string().allow('').default(''),
-  ADMIN_NAME: Joi.string().allow('').default('NeuroNest Admin'),
-})
-  .custom(validateEmailEnv)
-  .custom(validateAiEnv);
+  ADMIN_NAME: Joi.string().allow('').default('NeuroNestle Admin'),
+}).custom(validateEmailEnv);

@@ -27,7 +27,7 @@ async function bootstrap(): Promise<void> {
   await app.listen(port);
 
   const logger = app.get(PinoLogger);
-  logger.log(`NeuroNest API listening on http://localhost:${port} (docs at /docs)`);
+  logger.log(`NeuroNestle API listening on http://localhost:${port} (docs at /docs)`);
   logger.log(`CORS allowed origins: ${origins.length > 0 ? origins.join(', ') : '(none)'}`);
 }
 

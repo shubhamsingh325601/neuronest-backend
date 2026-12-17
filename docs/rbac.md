@@ -1,12 +1,19 @@
 # Role-Based Access Control (RBAC) & Permissions
 
-This document defines the authorization model, decorator lifecycle, guard execution order, and the checklist for introducing new permissions in the NeuroNest backend.
+This document defines the authorization model, decorator lifecycle, guard execution order, and the checklist for introducing new permissions in the NeuroNestle backend.
+
+> [!NOTE]
+> NeuroNestle (see `NEURONESTLE_PLAN.md`) dropped the AI/clinician/expert/messaging modules this
+> document used to describe in detail (`ai-coaching`, `conversations`, `coaching`, `progress`,
+> `care-plan`, `plans`, `appointments`, `call-logs`, `media`, `clinicians`, `experts`). The
+> decision notes in §6 below now cover only permissions that still exist; the deleted ones'
+> history lives in git, not here.
 
 ---
 
 ## 1. Authorization Model: Static Code-Based Map
 
-NeuroNest employs a **compile-time static role-to-permission mapping in code** (`src/common/authz/permissions.ts`). 
+NeuroNestle employs a **compile-time static role-to-permission mapping in code** (`src/common/authz/permissions.ts`). 
 
 There are deliberately no dynamic RBAC database tables (`roles`, `permissions`, `role_permissions`) and no complex policy engines in this phase. The static map provides:
 - **Zero Database Overhead**: Permission checks run synchronously in memory without database queries.
@@ -15,61 +22,11 @@ There are deliberately no dynamic RBAC database tables (`roles`, `permissions`, 
 
 ### The Canonical Mapping (`src/common/authz/permissions.ts`)
 
-```typescript
-export const PERMISSIONS = [
-  'user:read:self',
-  'user:deactivate:self',
-  'clinician:list',                // GET  /v1/clinicians — ADMIN only (provisioned CLINICIAN directory)
-  'clinician:manage',              // POST/PATCH /v1/clinicians, POST /v1/clinicians/:id/resend-invitation — ADMIN only
-  'child:create:self',             // POST /v1/children — PARENT only
-  'child:read',                    // GET  /v1/children(/:id) — PARENT(own)/CLINICIAN(assigned)/ADMIN(any)
-  'clinician-child:manage',        // POST /v1/children/:id/clinicians — ADMIN only
-  'media:create:self',             // POST /v1/children/:id/media/upload-tickets, /v1/media/:id/confirm — PARENT only
-  'media:read',                    // GET  /v1/children/:id/media — PARENT(own)/CLINICIAN(assigned)/ADMIN(any)
-  'plan-template:manage',          // POST /v1/plan-templates(/:id/publish) — ADMIN only
-  'plan-template:read',            // GET  /v1/plan-templates(/:id) — CLINICIAN(published-only)/ADMIN(any)
-  'plan:manage',                   // POST /v1/children/:id/plans, /v1/plans/:id/(complete|archive) — CLINICIAN(assigned)/ADMIN
-  'plan:read',                     // GET  /v1/children/:id/plans/today — PARENT(own)/CLINICIAN(assigned)/ADMIN(any)
-  'plan-note:create',              // POST /v1/plans/:id/notes — CLINICIAN(assigned)/ADMIN
-  'plan-note:read',                // GET  /v1/plans/:id/notes — CLINICIAN(assigned)/ADMIN — not PARENT
-  'monthly-call:create',           // POST /v1/children/:childId/call-logs — CLINICIAN(assigned)/ADMIN
-  'monthly-call:read',             // GET  /v1/children/:childId/call-logs — CLINICIAN(assigned)/ADMIN — not PARENT
-  // Backend API completion (Phase 8):
-  'user:manage-status',            // POST /v1/users/:id/(suspend|reactivate) — ADMIN only
-  'user:list',                     // GET  /v1/users(/:id) — ADMIN only (general directory, all roles)
-  'admin-summary:read',            // GET  /v1/admin/summary — ADMIN only
-  'user:change-password:self',     // POST /v1/auth/change-password — PARENT/CLINICIAN/ADMIN (self)
-  // Background job queue (Phase 11):
-  'job:read',                      // GET  /v1/admin/jobs(/:id) — ADMIN only
-  'job:manage',                    // POST /v1/admin/jobs/:id/requeue, /v1/admin/jobs/run-due — ADMIN only
-  // Monthly call appointments (Phase 14):
-  'appointment-slot:manage',       // POST /v1/appointment-slots — CLINICIAN(own)/ADMIN
-  'appointment-slot:read',         // GET  /v1/children/:childId/appointment-slots — PARENT(own)/CLINICIAN(assigned)/ADMIN
-  'appointment:create:self',       // POST /v1/children/:childId/appointments — PARENT (own child) only in practice
-  'appointment:cancel:self',       // DELETE /v1/appointments/:id — PARENT (own child) only in practice
-  'appointment:read',              // GET  /v1/children/:childId/appointments, /v1/appointments — PARENT(own)/CLINICIAN(assigned/own)/ADMIN
-  // AI coaching tip (Phase 18):
-  'ai-coaching:generate:self',     // POST /v1/children/:childId/ai-coaching-tips — PARENT (own child) only in practice
-  'ai-coaching:read',              // GET  /v1/children/:childId/ai-coaching-tips/today — PARENT(own)/CLINICIAN(assigned)/ADMIN
-  'ai-run:read',                   // GET  /v1/admin/ai/usage — ADMIN only
-  'appointment:prepare:self',      // PUT  /v1/appointments/:id/preparation - PARENT (own child) only in practice
-  'appointment:summarise',         // PUT  /v1/appointments/:id/summary - CLINICIAN(assigned)/ADMIN
-] as const;
-
-export type Permission = (typeof PERMISSIONS)[number];
-
-const SELF_PERMISSIONS: Permission[] = ['user:read:self', 'user:deactivate:self', 'user:change-password:self'];
-
-export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
-  PARENT:    [...SELF_PERMISSIONS, 'child:create:self', 'child:read', 'media:create:self', 'media:read', 'plan:read'],
-  CLINICIAN: [...SELF_PERMISSIONS, 'child:read', 'media:read', 'plan-template:read', 'plan:manage', 'plan:read', 'plan-note:create', 'plan-note:read', 'monthly-call:create', 'monthly-call:read'],
-  ADMIN:     [...PERMISSIONS],
-};
-
-export function roleHasPermission(role: Role, permission: Permission): boolean {
-  return ROLE_PERMISSIONS[role]?.includes(permission) ?? false;
-}
-```
+See `src/common/authz/permissions.ts` for the current, authoritative `PERMISSIONS` tuple and
+`ROLE_PERMISSIONS` map — it is short enough now (post-NeuroNestle-cleanup) that duplicating it
+here would just drift again. `CLINICIAN` and `EXPERT` are legacy `Role` enum values kept only
+because deleting them needs a DB-validated migration (see the note at the top of this file); both
+now hold `SELF_PERMISSIONS` only, since every module that used to grant them anything is gone.
 
 ---
 
@@ -192,121 +149,17 @@ instead of a direct FK. It does **not** trigger the `@casl/ability` migration no
 §7: that trigger is for genuinely compound/attribute conditions (e.g. "only if the
 assignment is still active AND made within the last year"), not a single row lookup.
 
-### `media:read` (Phase 5) — `child:read`-shaped, one hop further
-
-Same precedent as `child:read` above, just walked from a `Media` row's `childId`
-instead of a `Child` row's own `id`:
-- `PARENT` → the media's child's `parentId === currentUser.id`, else `403 FORBIDDEN`.
-- `CLINICIAN` → a live `ClinicianChildAssignment` row for `(currentUser.id, media.childId)`
-  exists, else `403 FORBIDDEN`.
-- `ADMIN` → no check.
-
-`media:create:self` is narrower than `media:read` — only `PARENT` holds it (§2 of
-[plan 0005](plans/0005-phase-5-media-upload.md)), and the service still checks the
-caller is specifically *this child's* parent, not just any parent. Clinician/admin
-media write access is explicitly deferred, not silently added here.
-
-### `plan:manage` / `plan:read` (Phase 6) — `child:read`-shaped, walked from `Plan.childId`
-
-Same existence-check precedent as `child:read`/`media:read` above, walked from a
-`Plan` row's `childId`:
-- `PARENT` (`plan:read` only — `PARENT` does not hold `plan:manage`) → the plan's
-  child's `parentId === currentUser.id`, else `403 FORBIDDEN`.
-- `CLINICIAN` → a live `ClinicianChildAssignment` row for
-  `(currentUser.id, plan.childId)` exists, else `403 FORBIDDEN`. Checked on every
-  `plan:manage` call (assign/complete/archive) and on `plan:read` (today's-focus).
-- `ADMIN` → no check.
-
-Still a single row-existence check, same as `child:read` — does not trigger the
-`@casl/ability` migration note in §7.
-
-**Parent reads (plan 0009).** `GET /v1/plans/{id}` returns the plan's own content
-(`days[]`, `sections[]`) to the child's parent, but `PARENT` is still not granted
-`plan-template:read`, so the template stays unreachable by id; the plan endpoint is the
-only door. The parent audience also gets redacted shapes: `PlanDto.createdById` and
-`ClinicianChildAssignmentDto.assignedByAdminId` are omitted for `PARENT` (clinician and
-admin shapes are unchanged).
-
-### `plan-template:read` (Phase 6) — a new scoping *shape*: query filter, not existence check
-
-Every ownership check so far (`child:read`, `media:read`, `plan:manage`/`plan:read`
-above) answers "does this specific row belong to me." `plan-template:read` for
-`CLINICIAN` answers a different question — "only show `PUBLISHED` rows":
-- `CLINICIAN` → list and get queries add `where: { status: 'PUBLISHED' }`. Fetching a
-  `DRAFT`/`ARCHIVED` template by id is `404 PLAN_TEMPLATE_NOT_FOUND`, not `403` — a
-  clinician has no business knowing a non-published template exists at all.
-- `ADMIN` → sees every status, no filter.
-
-This is still a single, non-compound condition (`status = PUBLISHED`), so it does not
-trigger the `@casl/ability` migration note in §7 — flagged here only because it is a
-different *shape* of scoping than every prior decision note, worth naming so a future
-reader doesn't assume all scoping is existence-checks.
-
-### `plan-note:read` (Phase 6) — withheld from a role that already holds `plan:read` on the same `Plan`
-
-`PlanNote` is clinician-to-clinician coordination ("what other clinicians suggested"),
-not a parent-facing feature (§3 row 7 of
-[plan 0006](plans/0006-phase-6-plan-domain.md)). `PARENT` holds `plan:read` but **not**
-`plan-note:create`/`plan-note:read` — a parent can read a `Plan` and its "today's
-focus," but not the notes clinicians leave on it. This is the first case in this
-codebase where a role holding read access to a resource is deliberately denied read
-access to a related sub-resource; noted here so it isn't "fixed" as an oversight later.
-Scoping for `CLINICIAN`/`ADMIN` on both `plan-note:create` and `plan-note:read` is the
-same existence-check shape as `plan:manage` above, walked from `PlanNote.planId` →
-`Plan.childId`.
-
-### `monthly-call:create` / `monthly-call:read` (Phase 7) — withheld from `PARENT`, same shape as `plan-note`
-
-Same non-obvious withholding as `plan-note:read` above: `MonthlyCallLog` records a
-clinician's monthly check-in call with a child's parent, but the *log* itself is not a
-parent-facing feature — it belongs to the same "clinician coordination" framing as
-`PlanNote` (§3 row 3 of [plan 0007](plans/0007-phase-7-monthly-call-log.md)). `PARENT`
-holds `child:read`/`media:read`/`plan:read` on the same child but neither
-`monthly-call:create` nor `monthly-call:read` — noted here for the same reason as
-`plan-note:read`, so it isn't "fixed" as an oversight later.
-
-Scoping for `CLINICIAN`/`ADMIN` on both permissions is the same existence-check shape
-as `media:read`, walked directly from `MonthlyCallLog.childId` (not through an
-intermediate resource, since `MonthlyCallLog` hangs directly off `Child` like `Media`
-does, not off `Plan` like `PlanNote` does):
-- `CLINICIAN` → a live `ClinicianChildAssignment` row for
-  `(currentUser.id, monthlyCallLog.childId)` exists, else `403 FORBIDDEN`.
-- `ADMIN` → no check.
-
 ### `GET /v1/children` (`child:read`) — query-filter scoping, not an existence check
 
 Added after Phase 7, closing a gap every prior phase individually deferred: nothing
-let a `PARENT` discover its own child's id or a `CLINICIAN` discover its caseload
-without already holding an id out-of-band. Reuses `child:read` (no new permission) —
-same `plan-template:read`-shaped scoping (§6 above) as a `WHERE` filter rather than a
-per-row check:
+let a `PARENT` discover its own child's id without already holding an id out-of-band.
+Reuses `child:read` (no new permission) — a `WHERE` filter rather than a per-row check:
 - `PARENT` → `where: { parentId: currentUser.id }`.
-- `CLINICIAN` → `where: { clinicianAssignments: { some: { clinicianId: currentUser.id } } }`.
 - `ADMIN` → unfiltered.
-
-### `clinician:list` — admin-only directory + detail
-
-`GET /v1/clinicians` lists `CLINICIAN` `User` rows (optional `?status=` / `?q=` filters) and
-`GET /v1/clinicians/{id}` returns one with its profile and caseload. This feeds the
-`POST /v1/children/{id}/clinicians` picker and the clinician management screen. The
-`clinician-application:list` / `clinician-application:review` permissions were **removed in
-Phase 10** together with the public application flow; clinicians are now created by an
-admin (`clinician:manage`, below).
-
-### `GET /v1/children/{childId}/clinicians` / `DELETE .../clinicians/{clinicianId}` (Phase 8) — reused permissions, no new grant
-
-A1 reuses `child:read` — same ownership shape as `GetChildService` above, with one
-addition: once a `CLINICIAN` is admitted (a live assignment for this child), they see
-the child's **full** care team, not just their own row — same
-"clinician-to-clinician coordination" framing as `plan-note:read`, just granting
-visibility instead of withholding it. A2 reuses `clinician-child:manage` (the same
-permission `POST /v1/children/{id}/clinicians` already uses) — ADMIN-only, no
-ownership branch needed since the guard alone restricts it.
 
 ### `user:manage-status` (Phase 8) — new ADMIN-only permission, one grant covers two state transitions
 
-Same precedent as `clinician:manage` (one permission, three routes) and
-`plan-template:manage` (create+publish): `user:manage-status`
+`user:manage-status`
 covers both `POST /v1/users/{id}/suspend` and `POST /v1/users/{id}/reactivate` rather
 than minting one permission per transition. Granted only to `ADMIN` (not spread into
 `SELF_PERMISSIONS`). Ownership/self-protection is enforced in
@@ -320,18 +173,6 @@ the destination status (`200` + current state, not an error). Suspend calls
 makes — combined with `JwtAuthGuard` re-reading status on every request (§3 above),
 this cuts off a suspended user's *existing* access token on its very next use, not
 just future logins/refreshes.
-
-### `GET /v1/children/{childId}/plans` / `GET /v1/plans/{id}` (Phase 8) — reused `plan:read`, closes the plan-history gap
-
-Both reuse `plan:read` — no new permission. B2 is the same ownership shape as
-`plan:manage`/`plan:read` above, walked straight from `Child` (every row in the
-response already shares the requested `childId`, so there's no per-row check). B3
-loads the `Plan` first (`404 PLAN_NOT_FOUND` if missing), then applies the identical
-check against its `childId` — same precedent as `plan-note:read`'s two-hop walk, just
-one hop. Before this phase, `today-focus` only ever returned the currently-`ACTIVE`
-plan; a `COMPLETED`/`ARCHIVED` plan could never be retrieved again. These two routes
-close that gap without changing who can see what — a `PARENT` who could already read
-today's focus can now read the full history for the same reason.
 
 ### `POST /v1/auth/change-password` (Phase 8) — new self-scope permission, lives in `auth` not `users`
 
@@ -347,24 +188,12 @@ route is `@Public()`; this is the first authenticated route in that module. It r
 
 ### `user:list` (Phase 8) — new ADMIN-only permission, general directory across every role
 
-Distinct from `clinician:list` (§6 above): `clinician:list` stays the narrow,
-CLINICIAN-only feed that powers the assign-clinician picker. `user:list` is the
-general admin directory across `PARENT`/`CLINICIAN`/`ADMIN` alike, covering both
-`GET /v1/users` and `GET /v1/users/{id}` (same one-permission-two-routes precedent as
-`user:manage-status` above). `UserSummaryDto`/
-`UserDetailDto` are new DTOs, not a reuse of `UserProfileDto` (the self-service
-`get-me` shape) — deliberately, to avoid over-exposing self-only fields to a response
-shape not designed for admin oversight. `UserDetailDto` embeds relations (§3 row 11 of
-plan 0008): a `PARENT`'s one child if any, or a `CLINICIAN`'s live
-`ClinicianChildAssignment` rows — the "identity resolution gap" the phase-8 audit
-flagged. No ownership branch needed; the guard alone restricts both routes to `ADMIN`.
-
-### `POST /v1/plan-templates/{id}/archive` (Phase 8) — reused `plan-template:manage`
-
-Same precedent as `PublishPlanTemplateService`: one permission already covers create +
-publish; archive joins it rather than minting a new one. Valid from `DRAFT` or
-`PUBLISHED`; idempotent if already `ARCHIVED`. No un-archive route — this is a
-terminal state, same as `PlanStatus.ARCHIVED`/`COMPLETED`.
+The general admin directory across every role, covering both `GET /v1/users` and
+`GET /v1/users/{id}` (same one-permission-two-routes precedent as `user:manage-status`
+above). `UserSummaryDto`/`UserDetailDto` are new DTOs, not a reuse of `UserProfileDto`
+(the self-service `get-me` shape) — deliberately, to avoid over-exposing self-only
+fields to a response shape not designed for admin oversight. No ownership branch
+needed; the guard alone restricts both routes to `ADMIN`.
 
 ### `admin-summary:read` (Phase 8) — new ADMIN-only permission, the one genuinely new module
 
@@ -375,27 +204,13 @@ owns no domain's writes, only reads across domains via `PrismaService` directly,
 "no repository layer" convention as every other feature module. No ownership branch
 needed; the guard alone restricts it to `ADMIN`.
 
-### `clinician:manage` (Phase 10) — new ADMIN-only permission, one grant covers create + update + resend
-
-Same precedent as `user:manage-status` and `plan-template:manage`: one permission
-covers `POST /v1/clinicians`, `PATCH /v1/clinicians/{id}` and
-`POST /v1/clinicians/{id}/resend-invitation`. Granted only to `ADMIN` (never spread
-into a non-admin role). `GET /v1/clinicians/{id}` reuses `clinician:list` — it is a read
-of the same directory, not a new capability. No ownership branch: the guard alone
-restricts it, and clinician profile data is admin-only (parents never see it).
-Activate/deactivate deliberately reuses `user:manage-status` (`/users/{id}/suspend`,
-`/reactivate`) instead of adding clinician-specific routes.
-
-**Lifecycle rules enforced in services, not the guard:**
+**Account lifecycle rules enforced in services, not the guard (general, apply to every role):**
 
 - Suspending or self-deactivating a user consumes their outstanding `ACCOUNT_SETUP`
   tokens, and `complete-account-setup` requires `status = INVITED` — a suspended invitee
   cannot re-activate themselves with an old link.
 - Reactivating a user with no password (suspended while `INVITED`) restores `INVITED`,
   not `ACTIVE`; the admin then resends the invitation.
-- `POST /v1/children/{id}/clinicians` only accepts an `INVITED` or `ACTIVE` clinician
-  (`409 CLINICIAN_NOT_ACTIVE` otherwise) — `INVITED` so an admin can pre-assign.
-- A clinician's email can change only while `INVITED` (`409 CLINICIAN_EMAIL_LOCKED`).
 
 ### `job:read` / `job:manage` (Phase 11) — new ADMIN-only permissions, plus the one `@Public()` machine route
 
@@ -411,7 +226,7 @@ the `X-Jobs-Token` header to `JOBS_RUN_TOKEN` in constant time. There is no user
 authenticate. Unset `JOBS_RUN_TOKEN` (the default) → the route returns `404`; a wrong or
 missing header → `401 INVALID_JOBS_TOKEN`. The global throttler still applies.
 
-### `consent:*` and `coaching:*` (Phase 12)
+### `consent:*` (Phase 12)
 
 - `consent:read` (PARENT, ADMIN) and `consent:manage:self` (PARENT). **Clinicians are
   deliberately excluded** from consent (least privilege; add later if a screen needs it).
@@ -419,45 +234,6 @@ missing header → `401 INVALID_JOBS_TOKEN`. The global throttler still applies.
   `consent:manage:self` through the `...PERMISSIONS` spread, but the grant/withdraw
   services reject any caller who is not the child's parent (`403 FORBIDDEN`) — consent is
   the parent's own record, so admin can read but not alter it.
-- `coaching:manage` (CLINICIAN, ADMIN) and `coaching:read` (PARENT, CLINICIAN, ADMIN).
-  Scoping is the `child:read` shape: parent-own, clinician-assigned (via the plan's child),
-  admin-any. Authoring is open to the assigned clinician as well as admin (plan 0012,
-  resolved 2026-10-04) — easy to narrow later. The parent-facing coaching response is
-  redacted: no `authorId`.
-
-### `progress:*` (Phase 13)
-
-- `progress:write:self` (PARENT) and `progress:read` (PARENT, CLINICIAN, ADMIN). Scoping is
-  the `media:read` shape, enforced by `assertChildProgressAccess` in the service: parent-own,
-  clinician-assigned, admin-any for reads. **Clinicians and admins are read-only**: ADMIN
-  holds `progress:write:self` through the `...PERMISSIONS` spread, but the upsert service
-  rejects any caller who is not the child's own parent (`403 FORBIDDEN`) — progress is the
-  parent's own log, same stance as consent.
-
-### `appointment-slot:*` / `appointment:*` (Phase 14)
-
-- `appointment-slot:manage` (CLINICIAN, ADMIN). A CLINICIAN publishes **only their own** slots
-  (`clinicianId` omitted or equal to the caller, else `403 FORBIDDEN`); an ADMIN must name the
-  clinician (`400 CLINICIAN_ID_REQUIRED`). The target must be an ACTIVE clinician
-  (`409 CLINICIAN_NOT_ACTIVE`). Enforced in `CreateSlotService`.
-- `appointment-slot:read` (PARENT, CLINICIAN, ADMIN). Access is the `child:read` shape
-  (`assertChildAppointmentReadAccess`: parent-own, clinician-assigned, admin-any). The result is then
-  a **query filter** (the `GET /v1/children` shape): free, future slots whose clinician is ACTIVE
-  and assigned to this child. A slot of an unassigned clinician is therefore simply absent.
-- `appointment:create:self` (PARENT). ADMIN holds it through the `...PERMISSIONS` spread, so
-  `CreateAppointmentService` restricts booking to the child's own parent (`403 FORBIDDEN` for
-  anyone else, admin included — same stance as `progress:write:self`). A slot whose clinician is not
-  assigned to the child (or is not ACTIVE, or is already in the past) is `404 SLOT_NOT_FOUND`, so slot
-  existence is not disclosed across care teams.
-- `appointment:cancel:self` (PARENT). ADMIN holds it through the spread, so `CancelAppointmentService`
-  restricts cancelling to the child's own parent (`403 FORBIDDEN` otherwise). A call that has already
-  started is `409 APPOINTMENT_STARTED`; success deletes the booking and frees the slot (`204`).
-- `appointment:read` (PARENT, CLINICIAN, ADMIN). `GET /v1/children/{childId}/appointments` is the
-  `child:read` shape (parent-own, clinician-assigned, admin-any). `GET /v1/appointments` is a query
-  filter: CLINICIAN → appointments on their **own** slots, PARENT → their own child's, ADMIN → all.
-
-- `appointment:prepare:self` (PARENT). ADMIN holds it through the spread, so `SavePreparationService` restricts it to the child's own parent (`403 FORBIDDEN` otherwise); a call that has already ended is `409 APPOINTMENT_ENDED`.
-- `appointment:summarise` (CLINICIAN, ADMIN). A clinician must be assigned to the child (`403` otherwise); before the call starts it is `409 APPOINTMENT_NOT_STARTED`. The summary and action points are then returned to the parent on the appointment.
 
 ### Parent-app integration permissions (Phase 17)
 
@@ -465,74 +241,17 @@ missing header → `401 INVALID_JOBS_TOKEN`. The global throttler still applies.
 |---|---|---|
 | `user:update:self` | every role | self only (`PATCH /users/me` takes the caller's id) |
 | `child:update:self` | PARENT | service: caller must be the child's parent (ADMIN reaches the permission via the spread but is refused) |
-| `child-clinical-profile:manage` | CLINICIAN, ADMIN | service: clinician must be assigned to the child |
-| `activity:complete:self` | PARENT | `assertChildAccess(..., 'parent-write')`: only the child's own parent; clinicians/admin are read-only |
 | Preferences (`GET`/`PATCH /users/me/preferences`) | every role | self only; read uses `user:read:self`, write uses `user:update:self` |
-
-AI video analysis and AI diagnosis are not part of the backend. The parent AI coaching tip (plan 0018) and the guided AI
-chat and conversation summaries (plan 0019) ship dark behind `AI_ENABLED=false`; see [`ai.md`](ai.md).
-
-### `ai-coaching:*` / `ai-run:read` (Phase 18)
-
-- `ai-coaching:generate:self` (PARENT). ADMIN holds it through the `...PERMISSIONS` spread, so
-  `AiAccessService.assertCanGenerate` rejects any caller who is not the child's own parent
-  (`403 FORBIDDEN`) — same stance as `progress:write:self`. Admin and clinician *read* what the
-  parent was told (clinician audit) but cannot trigger provider spend.
-- `ai-coaching:read` (PARENT, CLINICIAN, ADMIN). The `child:read` shape, enforced by calling
-  `GetChildService.getById` with the real caller (parent-own, clinician-assigned, admin-any,
-  `404 CHILD_NOT_FOUND`). No new ownership code: any future fix to those rules applies to AI too.
-- `ai-run:read` (ADMIN only, via the spread — no role list names it). Aggregate usage and cost
-  for the current Pacific day; never prompts, inputs or outputs.
-- `AiAccessService.assertCanGenerate` is the single choke point for the `AI_ENABLED` flag, role and
-  ownership, and where a parental AI-processing consent check would go (plan 0018 O-1).
-- The background job re-checks authorization at run time, as the requesting user, and aborts if
-  that user is no longer `ACTIVE`: access is never trusted from enqueue time.
-
-### EXPERT role and `expert:*` / `expert-child:manage` (Phase 19, batch 2)
-
-- `EXPERT` is a fourth role. It holds only read-only grants on permissions that already existed
-  (`child:read`, `plan:read`, `progress:read`, `appointment:read`, `coaching:read`) plus the `user:*:self` set.
-  No `media:read`, `plan-note:*`, `monthly-call:*`, `consent:*` or any write permission.
-- `expert:list`, `expert:manage`, `expert-child:manage` are ADMIN only (via the spread). Experts are created
-  directly by the admin with a password (no invitation); `POST /experts/{id}/reset-password` sets a new one and
-  revokes the expert's refresh tokens. The assigned set is replaced in one call (`PUT /experts/{id}/children`).
-- **Scope** is the `ExpertChildAssignment` row, checked in the service: `assertChildAccess` (and the progress,
-  appointment, coaching, plan and child services) have an explicit EXPERT branch (assigned only). The child list
-  and the cross-child appointment list filter by the assignment. The care team route
-  (`GET /children/{childId}/clinicians`) stays closed to experts.
-- **Default deny.** These read checks used to fall through to "allow" for any role that was not PARENT or
-  CLINICIAN, which would have made a new role act like ADMIN. They now end with `else if (role !== ADMIN) 403`.
-- `GET /children/{childId}/parent-contact` uses `child:read` but is EXPERT (assigned) and ADMIN only: the parent
-  (own data) and the clinician get 403. It returns name and email only; no parent phone is stored anywhere.
-
-### Chat and summary permissions (Phase 19, batches 3-6)
-
-| Permission | PARENT | EXPERT | CLINICIAN | ADMIN | Where scope is enforced |
-|---|---|---|---|---|---|
-| `ai-chat:send:self` | yes | | | spread | Own child only; ADMIN refused in the service. Covers topic list, create and streamed send. The parent lists and closes their own AI chat through `conversation:read` / `conversation:close` (no one else may). |
-| `conversation:create:self` | yes | | | spread | Own child; the expert is the child's assigned expert; ADMIN refused. |
-| `message:send` | yes | yes | | spread | Participant only (`loadParticipantConversation`); ADMIN refused. |
-| `conversation:read` | yes | yes | | spread | Participant only, including the events stream; ADMIN refused (no raw message text). Child conversation list returns metadata, never text. |
-| `conversation:close` | yes | yes | | spread | Participant only. |
-| `conversation-summary:read` | yes | yes | yes | yes | Parent own child; the conversation's expert while still assigned; assigned clinician; admin. Default-deny. |
-
-- ADMIN never reads raw messages, only summaries and job status (PHI minimisation). Every service that takes one of
-  these permissions rejects ADMIN explicitly; a test per service covers it.
-- `GET /conversations/{id}/events` refusals (400, 403, 404, 422, 429) come from `ConversationEventsGuard`, not the
-  `@Sse` handler: a throw inside the handler would arrive as an `event: error` on a 200 stream.
-- The event stream re-checks, on every heartbeat, that the user is ACTIVE and still a participant (an expert unassigned
-  from the child loses the stream).
-- Removed in plan 0019 batch 1: `escalation:create:self`, `escalation:read`, `escalation:manage`.
 
 ### `user:impersonate` (Phase 19, TEMPORARY testing aid) — ADMIN acts as a PARENT
 
 - `POST /v1/users/{id}/impersonate` returns a bearer token that acts as the parent. It exists so the owner can try
-  the parent features (AI chat, expert chat) from the admin site while there is no parent app build to test with.
+  parent features from the admin site while there is no parent app build to test with.
   **Remove it before real families use the app** (delete `src/modules/admin/features/impersonate-user/`, the
   `imp` claim handling in `JwtAuthGuard`, `IMPERSONATION_BLOCKED_PERMISSIONS`, the permission and the two env keys).
 - ADMIN only (through the spread; no other role holds it). It is **inert unless `IMPERSONATION_ENABLED=true`**: the
   route is a 404 `IMPERSONATION_DISABLED`, and tokens already minted are rejected as `INVALID_TOKEN`.
-- Target: an `ACTIVE` `PARENT` only (never another admin, clinician or expert).
+- Target: an `ACTIVE` `PARENT` only (never another admin).
 - The token has an `imp` claim (the admin's id), lives `IMPERSONATION_TTL_MIN` minutes (default 60) and has **no
   refresh token**. `JwtAuthGuard` re-checks on every request that the minting admin is still an `ACTIVE` ADMIN, so
   deactivating the admin ends the session at once.
@@ -541,6 +260,70 @@ chat and conversation summaries (plan 0019) ship dark behind `AI_ENABLED=false`;
   mint another token.
 - Audit: each token issued is a `warn` log line with the admin id and the target id (no database table: temporary).
   Messages the admin sends as the parent are stored as the parent's own (`sender = PARENT`).
+
+### NeuroNestle schools and school membership (M1.2) — new role-scoped, not role-only, grants
+
+- `school:manage` / `school:read` (onboard/list schools) are PLATFORM_ADMIN only, through the spread.
+- `school:read:self` is every school-scoped role's "which school(s) am I in" lookup — the primitive
+  the mobile `useRole()` hook reads to route between the legacy parent app and the NeuroNestle
+  school shell. No ownership check needed: it only ever returns the caller's own `SchoolUser` rows.
+- `school-member:manage` / `school-member:read` cross a role boundary that isn't self-evident from
+  the permission name alone: PLATFORM_ADMIN holds them unconditionally, but SENCO_ADMIN holds the
+  *same* permission string scoped to **only schools where they themselves hold a `SENCO_ADMIN`
+  `SchoolUser` row** — enforced in `AddSchoolMemberService.assertCallerCanManage` /
+  `ListSchoolMembersService`, not the guard. A `SchoolUser` row scopes *which* school a role-holder
+  belongs to; it does not itself grant the role (the target user's global `User.role` must already
+  equal the role being assigned — see the service's doc comment).
+- `school-member:read` (read only, not `:manage`) is also held by PRACTICE_LEAD, scoped the same
+  way but to schools where they hold a `PRACTICE_LEAD` `SchoolUser` row — added in M1.3 so a
+  Practice Lead can list a school's staff to pick a teacher when assigning one to a child
+  (`ListSchoolMembersService`, same `if` as the SENCO_ADMIN check above). They never hold
+  `school-member:manage`: inviting/removing staff stays SENCO_ADMIN's job.
+- `POST /schools/{id}/members/invite` (`InviteSchoolMemberService`, same `school-member:manage`
+  permission and the same duplicated ownership check as `AddSchoolMemberService`) is the by-email
+  counterpart to `POST /schools/{id}/members`: for the common case where the caller doesn't
+  already know the target's `userId`. Only `INVITABLE_SCHOOL_ROLES` (SENCO_ADMIN, TEACHER_TA,
+  COVER_STAFF, PRACTICE_LEAD — not CHILD, which has no account/login flow yet) may be invited this
+  way, else `409 ROLE_NOT_INVITABLE`. An unknown email creates an `INVITED` `User` and queues the
+  same account-setup email clinicians/experts get (`InvitationService`, moved in M1.2's admin-UI
+  slice from `clinicians/shared` to `auth/shared` since it was already role-agnostic and other
+  domains now need it — see its doc comment). An email that already has an account is attached to
+  the roster immediately with no email sent (this is also how a PRACTICE_LEAD picks up a second
+  school); its `User.role` must already match the invited role, else `409 ROLE_MISMATCH` — same
+  "a `SchoolUser` row scopes, but never grants, a role" invariant as `AddSchoolMemberService`.
+
+### NeuroNestle child profiles, teacher assignment and the consent matrix (M1.3)
+
+- `child:manage:school` / `child:read:school` are held by both `SENCO_ADMIN` and `PRACTICE_LEAD` —
+  the same permission strings, two different scopes, enforced in
+  `assertCanManageSchoolChildren` (`src/modules/schools/shared/assert-school-child-access.ts`):
+  SENCO_ADMIN only for schools where they hold a `SENCO_ADMIN` `SchoolUser` row (one school at a
+  time, same shape as `school-member:manage` above); PRACTICE_LEAD for **every** school where they
+  hold a `PRACTICE_LEAD` `SchoolUser` row (a Practice Lead holds one such row per school they work
+  across — see `School`'s doc comment in `schema.prisma`). PLATFORM_ADMIN reaches both
+  unconditionally through the spread, with no `SchoolUser` row of its own.
+- `child:manage:school` covers three actions that all share the same "can this caller manage this
+  child's school" check: creating a child at a school (`POST /v1/schools/{id}/children`), and
+  assigning/reading a `TeacherChildAssignment` for one of that school's children
+  (`POST /v1/children/{id}/teachers`). A target `TEACHER_TA` must hold a `SchoolUser` row at the
+  *same* school as the child being assigned — the same "target role must already match, and must
+  belong to this school" check as `AddSchoolMemberService`, reused here as
+  `assertTeacherBelongsToSchool`.
+- `child:read:class` is held by both `TEACHER_TA` and `COVER_STAFF`, but `ListMyClassService`
+  deliberately returns an empty list for `COVER_STAFF` in M1: "today's cover" has no rota/schedule
+  entity yet (that's M2 territory), so there is nothing to scope a cover-staff member's view to.
+  Granting the permission now (rather than withholding it) keeps the route's shape ready for M2 to
+  fill in without another permission-boundary change.
+- The consent matrix (`ChildConsentGrant`, one row per child × `ConsentCategory`) deliberately
+  reuses the **existing** `consent:manage:self` / `consent:read` permissions (Phase 12) rather than
+  introducing new ones — granting/withdrawing a sharing-category consent is the same "only the
+  child's own PARENT may write; PARENT + ADMIN may read" shape as the existing `MediaConsent` grant/
+  withdraw/get, just generalised from one fixed category (media) to five
+  (`QUICK_LOGS`/`STRATEGIES`/`GOALS`/`REVIEWS`/`PASSPORT`). See
+  `GrantCategoryConsentService`/`WithdrawCategoryConsentService`/`GetConsentMatrixService`, which
+  mirror `GrantConsentService`/`WithdrawConsentService`/`GetConsentService` almost line for line.
+  Nothing consumes a grant yet (M1 output: "consent matrix stored but not yet consumed") — no
+  service outside the `consents` module reads `ChildConsentGrant` this milestone.
 
 ## 7. Future Migration Path to `@casl/ability`
 

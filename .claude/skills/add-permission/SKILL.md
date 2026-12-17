@@ -1,7 +1,7 @@
 ---
 name: add-permission
 description: >-
-  Introduce a new permission into the NeuroNest static RBAC map, or gate a route
+  Introduce a new permission into the NeuroNestle static RBAC map, or gate a route
   with one. Covers the resource:action[:scope] naming, declaring it in the
   PERMISSIONS tuple, granting it in ROLE_PERMISSIONS, applying @Auth(), where
   scope/ownership is actually enforced, and when a change needs a decision note in

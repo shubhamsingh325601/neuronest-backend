@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuthEmailJobs } from './jobs/auth-email.jobs';
+import { InvitationService } from './shared/invitation.service';
 import { RefreshTokenService } from './shared/refresh-token.service';
 import { VerificationTokenService } from './shared/verification-token.service';
 import { SignupController } from './features/signup/signup.controller';
@@ -34,9 +35,12 @@ import { ChangePasswordService } from './features/change-password/change-passwor
     ChangePasswordController,
   ],
   providers: [
-    // shared within the auth module
+    // shared within the auth module, and exported for other domains that provision
+    // INVITED accounts (clinicians, experts, NeuroNestle school staff — see
+    // src/modules/auth/shared/invitation.service.ts)
     RefreshTokenService,
     VerificationTokenService,
+    InvitationService,
     AuthEmailJobs,
     // per-feature
     SignupService,
@@ -49,6 +53,6 @@ import { ChangePasswordService } from './features/change-password/change-passwor
     CompleteAccountSetupService,
     ChangePasswordService,
   ],
-  exports: [RefreshTokenService, VerificationTokenService],
+  exports: [RefreshTokenService, VerificationTokenService, InvitationService],
 })
 export class AuthModule {}

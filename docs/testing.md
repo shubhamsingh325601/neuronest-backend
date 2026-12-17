@@ -1,12 +1,12 @@
 # Testing Guide
 
-This document outlines the testing philosophy, architectural patterns, execution workflows, and automated guardrails for the NeuroNest backend.
+This document outlines the testing philosophy, architectural patterns, execution workflows, and automated guardrails for the NeuroNestle backend.
 
 ---
 
 ## 1. Testing Philosophy
 
-NeuroNest follows a two-tier testing strategy designed for high confidence, fast feedback loops, and zero flaky tests:
+NeuroNestle follows a two-tier testing strategy designed for high confidence, fast feedback loops, and zero flaky tests:
 
 1. **Unit Tests (Fast, Co-located, Zero DB)**: Validate business logic, edge cases, error code throws, and domain rules in isolation.
 2. **End-to-End (E2E) Tests (Real Application, Local PostgreSQL)**: Validate full HTTP request lifecycles, authentication guards, database queries, transactions, and error envelopes.
@@ -139,7 +139,7 @@ No test calls a provider: `FakeAiService` (`test/helpers/fake-ai.service.ts`) re
 
 ## 4. Automated Guardrails
 
-NeuroNest incorporates two specialized E2E guardrail suites that prevent security regressions and undocumented API drift:
+NeuroNestle incorporates two specialized E2E guardrail suites that prevent security regressions and undocumented API drift:
 
 ### 1. RBAC Route Coverage Guard (`rbac-route-coverage.e2e-spec.ts`)
 Iterates over every registered controller endpoint at test runtime:

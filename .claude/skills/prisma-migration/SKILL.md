@@ -11,7 +11,7 @@ description: >-
 
 # Prisma Database Workflow & Migrations
 
-This skill guides you through schema modeling, creating migrations, regenerating the client, and seeding in the NeuroNest backend. Detailed architecture rationale is in `docs/database-and-docker.md` and `docs/schema-decisions.md`.
+This skill guides you through schema modeling, creating migrations, regenerating the client, and seeding in the NeuroNestle backend. Detailed architecture rationale is in `docs/database-and-docker.md` and `docs/schema-decisions.md`.
 
 ## Schema Conventions Checklist
 
