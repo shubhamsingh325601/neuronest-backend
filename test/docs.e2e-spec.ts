@@ -114,6 +114,12 @@ const EXPECTED: Array<{ method: string; path: string; operationId: string }> = [
   { method: 'get', path: '/v1/children/{childId}/adhd-feedback', operationId: 'adhdFeedbackListClass' },
   { method: 'get', path: '/v1/compass', operationId: 'compassGetOwn' },
   { method: 'get', path: '/v1/children/{childId}/compass', operationId: 'compassGetClass' },
+  { method: 'get', path: '/v1/schools/{id}/reports/bias', operationId: 'reportBiasGet' },
+  { method: 'get', path: '/v1/reports/load', operationId: 'reportLoadGetOwn' },
+  { method: 'get', path: '/v1/schools/{id}/reports/load', operationId: 'reportLoadGetSchool' },
+  { method: 'get', path: '/v1/schools/{id}/reports/time-to-support', operationId: 'reportTtsGet' },
+  { method: 'get', path: '/v1/reports/four-circle', operationId: 'reportFourCircleGetOwn' },
+  { method: 'get', path: '/v1/children/{childId}/reports/four-circle', operationId: 'reportFourCircleGetClass' },
 ];
 
 describe('OpenAPI spec (e2e)', () => {

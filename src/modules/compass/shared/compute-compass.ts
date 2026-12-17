@@ -57,6 +57,12 @@ export interface ComputeCompassResult {
  * observations (a goal with no mapped observations contributes to no domain's review
  * signal). Each domain's score starts at a neutral baseline and moves with every
  * domain-mapped review completed in the last 90 days.
+ *
+ * `now` is the "as of" date the whole computation is relative to — both window cutoffs
+ * (30/90 days back) AND an upper bound (nothing after `now` counts). The upper bound matters
+ * for the M3.2 Four-Circle Impact Report, which calls this twice with two different `now`
+ * values (an earlier baseline, and today) to get a before/after comparison — without it, a
+ * review or log that happened after the baseline date would leak into the baseline snapshot.
  */
 export function computeCompass(input: ComputeCompassInput): ComputeCompassResult {
   const now = input.now ?? new Date();
@@ -77,7 +83,7 @@ export function computeCompass(input: ComputeCompassInput): ComputeCompassResult
 
   const observationCountByDomain = new Map<CompassDomain, number>();
   for (const log of input.quickLogs) {
-    if (log.occurredAt < observationCutoff) continue;
+    if (log.occurredAt < observationCutoff || log.occurredAt > now) continue;
     const domain = CATEGORY_TO_DOMAIN[log.category];
     if (!domain) continue;
     observationCountByDomain.set(domain, (observationCountByDomain.get(domain) ?? 0) + 1);
@@ -85,7 +91,8 @@ export function computeCompass(input: ComputeCompassInput): ComputeCompassResult
 
   const reviewsByDomain = new Map<CompassDomain, { outcome: ReviewOutcome; completedAt: Date }[]>();
   for (const review of input.reviews) {
-    if (!review.outcome || !review.completedAt || review.completedAt < reviewCutoff) continue;
+    if (!review.outcome || !review.completedAt) continue;
+    if (review.completedAt < reviewCutoff || review.completedAt > now) continue;
     const domain = goalDomain.get(review.goalId);
     if (!domain) continue;
     const list = reviewsByDomain.get(domain) ?? [];

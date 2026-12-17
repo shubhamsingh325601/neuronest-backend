@@ -33,6 +33,7 @@ import { PassportModule } from '@modules/passport/passport.module';
 import { EvidencePackModule } from '@modules/evidence-pack/evidence-pack.module';
 import { AdhdFeedbackModule } from '@modules/adhd-feedback/adhd-feedback.module';
 import { CompassModule } from '@modules/compass/compass.module';
+import { ReportsModule } from '@modules/reports/reports.module';
 
 @Module({
   imports: [
@@ -75,6 +76,7 @@ import { CompassModule } from '@modules/compass/compass.module';
     EvidencePackModule,
     AdhdFeedbackModule,
     CompassModule,
+    ReportsModule,
     HealthModule,
     JobsHttpModule,
     AdminModule,

@@ -91,6 +91,19 @@ export const PERMISSIONS = [
   // self-pairing to scope "self" to. Revisit once either entity ships.
   'compass:read:own',
   'compass:read:class',
+  // Revised reporting (NeuroNestle M3.2 — NEURONESTLE_PLAN.md §3/§6). Four role-scoped
+  // reports over the same quick-log/goal/review/teacher-assignment data the rest of M2/M3
+  // already collects — no new fields, no AI, same placeholder-pending-sign-off status as
+  // the Compass scoring. `report:bias` and `report:tts` are school-wide only
+  // (SENCO_ADMIN/PRACTICE_LEAD); `report:load` and `report:fourcircle` are split own/class
+  // the same way goals/compass are, because the §3 matrix grants a narrower "own" scope to
+  // a different role than the school-wide one (TEACHER_TA for load, PARENT for four-circle).
+  'report:bias',
+  'report:load:own',
+  'report:load:school',
+  'report:tts',
+  'report:fourcircle:own',
+  'report:fourcircle:class',
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -127,6 +140,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     'evidence-pack:read',
     'adhd-feedback:write:own',
     'compass:read:own',
+    'report:fourcircle:own',
   ],
   // Legacy role (pre-NeuroNestle). No module grants it any access any more — the
   // clinician/plan/call/coaching/AI-chat domains it used are all deleted. Kept only
@@ -155,6 +169,10 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     'evidence-pack:read',
     'adhd-feedback:write:class',
     'compass:read:class',
+    'report:bias',
+    'report:load:school',
+    'report:tts',
+    'report:fourcircle:class',
   ],
   [Role.TEACHER_TA]: [
     ...SELF_PERMISSIONS,
@@ -167,6 +185,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     'passport:read',
     'adhd-feedback:write:class',
     'compass:read:class',
+    'report:load:own',
   ],
   // COVER_STAFF holds `log:write` and `passport:read` per the §3 matrix, but has no child in
   // scope to use either on yet — same "no 'today' rota entity" gap ListMyClassService documents
@@ -193,6 +212,10 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     'evidence-pack:read',
     'adhd-feedback:write:class',
     'compass:read:class',
+    'report:bias',
+    'report:load:school',
+    'report:tts',
+    'report:fourcircle:class',
   ],
   [Role.PLATFORM_ADMIN]: [...PERMISSIONS],
 };

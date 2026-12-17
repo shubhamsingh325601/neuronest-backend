@@ -81,6 +81,22 @@ describe('computeCompass', () => {
     expect(belonging.recentReviewOutcome).toBe('ADJUST'); // most recently completed
   });
 
+  it('ignores quick logs and reviews that happen after `now` (the baseline-reuse case)', () => {
+    const result = computeCompass({
+      quickLogs: [{ category: QuickLogCategory.SENSORY, occurredAt: daysAgo(-5) }], // 5 days after `now`
+      goals: [{ id: 'goal-1', status: GoalStatus.ACTIVE }],
+      goalObservationCategories: [{ goalId: 'goal-1', category: QuickLogCategory.MOOD }],
+      reviews: [{ goalId: 'goal-1', outcome: ReviewOutcome.ACHIEVED, completedAt: daysAgo(-2) }], // 2 days after `now`
+      now: NOW,
+    });
+
+    const body = result.domains.find((d) => d.domain === 'BODY')!;
+    const mind = result.domains.find((d) => d.domain === 'MIND')!;
+    expect(body.observationCount).toBe(0);
+    expect(mind.trend).toBe('NOT_ENOUGH_DATA');
+    expect(mind.recentReviewOutcome).toBeNull();
+  });
+
   it('ignores reviews completed outside the 90-day window', () => {
     const result = computeCompass({
       quickLogs: [],
