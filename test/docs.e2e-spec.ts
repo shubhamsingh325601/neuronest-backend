@@ -106,6 +106,12 @@ const EXPECTED: Array<{ method: string; path: string; operationId: string }> = [
     path: '/v1/children/{childId}/reviews/{id}/complete',
     operationId: 'reviewComplete',
   },
+  { method: 'get', path: '/v1/children/{childId}/passport', operationId: 'childPassportGet' },
+  { method: 'get', path: '/v1/children/{childId}/evidence-pack', operationId: 'evidencePackGenerate' },
+  { method: 'post', path: '/v1/adhd-feedback', operationId: 'adhdFeedbackCreateOwn' },
+  { method: 'get', path: '/v1/adhd-feedback', operationId: 'adhdFeedbackListOwn' },
+  { method: 'post', path: '/v1/children/{childId}/adhd-feedback', operationId: 'adhdFeedbackCreateClass' },
+  { method: 'get', path: '/v1/children/{childId}/adhd-feedback', operationId: 'adhdFeedbackListClass' },
 ];
 
 describe('OpenAPI spec (e2e)', () => {

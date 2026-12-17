@@ -70,6 +70,18 @@ export const PERMISSIONS = [
   // covers listing and completing a child's reviews for every role it's granted to; scoping
   // (school/class/own) is enforced in the service, see src/modules/reviews.
   'review:write:class',
+  // Voice Bridge + sharing (NeuroNestle M2.3 — NEURONESTLE_PLAN.md §3/§6). `passport:read`
+  // is the §3 matrix's "Child Passport" row — granted to every role the matrix checks except
+  // CHILD (no parent/self-pairing exists yet to scope a child's own passport to, same
+  // documented gap as COVER_STAFF's class scoping) and PLATFORM_ADMIN (covered by the
+  // `...PERMISSIONS` spread). `evidence-pack:read` is the "School Evidence Pack" row; there is
+  // no persisted artifact yet (no blob storage in this codebase), so generating and reading one
+  // are the same call — see src/modules/evidence-pack. `adhd-feedback:write:own`/`:class` split
+  // the same way goals do, because the matrix grants ADHD titration feedback to the same roles.
+  'passport:read',
+  'evidence-pack:read',
+  'adhd-feedback:write:own',
+  'adhd-feedback:write:class',
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -102,6 +114,9 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     'strategy:read',
     'goal:write:own',
     'review:write:class',
+    'passport:read',
+    'evidence-pack:read',
+    'adhd-feedback:write:own',
   ],
   // Legacy role (pre-NeuroNestle). No module grants it any access any more — the
   // clinician/plan/call/coaching/AI-chat domains it used are all deleted. Kept only
@@ -126,6 +141,9 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     'strategy:read',
     'goal:write:class',
     'review:write:class',
+    'passport:read',
+    'evidence-pack:read',
+    'adhd-feedback:write:class',
   ],
   [Role.TEACHER_TA]: [
     ...SELF_PERMISSIONS,
@@ -135,15 +153,19 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     'strategy:read',
     'goal:write:class',
     'review:write:class',
+    'passport:read',
+    'adhd-feedback:write:class',
   ],
-  // COVER_STAFF holds `log:write` per the §3 matrix, but has no child in scope to use it on
-  // yet — same "no 'today' rota entity" gap ListMyClassService documents for `child:read:class`.
+  // COVER_STAFF holds `log:write` and `passport:read` per the §3 matrix, but has no child in
+  // scope to use either on yet — same "no 'today' rota entity" gap ListMyClassService documents
+  // for `child:read:class`.
   [Role.COVER_STAFF]: [
     ...SELF_PERMISSIONS,
     'school:read:self',
     'child:read:class',
     'log:write',
     'strategy:read',
+    'passport:read',
   ],
   [Role.CHILD]: [...SELF_PERMISSIONS, 'school:read:self'],
   [Role.PRACTICE_LEAD]: [
@@ -155,6 +177,9 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     'strategy:read',
     'goal:write:class',
     'review:write:class',
+    'passport:read',
+    'evidence-pack:read',
+    'adhd-feedback:write:class',
   ],
   [Role.PLATFORM_ADMIN]: [...PERMISSIONS],
 };

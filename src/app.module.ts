@@ -29,6 +29,9 @@ import { QuickLogsModule } from '@modules/quick-logs/quick-logs.module';
 import { StrategiesModule } from '@modules/strategies/strategies.module';
 import { GoalsModule } from '@modules/goals/goals.module';
 import { ReviewsModule } from '@modules/reviews/reviews.module';
+import { PassportModule } from '@modules/passport/passport.module';
+import { EvidencePackModule } from '@modules/evidence-pack/evidence-pack.module';
+import { AdhdFeedbackModule } from '@modules/adhd-feedback/adhd-feedback.module';
 
 @Module({
   imports: [
@@ -67,6 +70,9 @@ import { ReviewsModule } from '@modules/reviews/reviews.module';
     StrategiesModule,
     GoalsModule,
     ReviewsModule,
+    PassportModule,
+    EvidencePackModule,
+    AdhdFeedbackModule,
     HealthModule,
     JobsHttpModule,
     AdminModule,

@@ -156,6 +156,7 @@ model User {
   goalsCreated            Goal[]                     @relation("GoalsCreated")
   goalObservationsLinked  GoalObservation[]          @relation("GoalObservationsLinked")
   reviewsCompleted        Review[]                   @relation("ReviewsCompleted")
+  adhdFeedbackEntriesRecorded AdhdFeedbackEntry[]     @relation("AdhdFeedbackEntriesRecorded")
 
   @@map("users")
 }
@@ -280,6 +281,7 @@ model Child {
   quickLogs             QuickLog[]
   goals                 Goal[]
   reviews               Review[]
+  adhdFeedbackEntries   AdhdFeedbackEntry[]
 
   @@map("children")
 }
@@ -470,6 +472,37 @@ model Review {
   @@index([childId, scheduledFor])
   @@index([goalId])
   @@map("reviews")
+}
+
+enum AdhdFeedbackResponse {
+  IMPROVED
+  NO_CHANGE
+  WORSE
+  SIDE_EFFECTS
+}
+
+/// ADHD medication titration feedback (NeuroNestle M2.3 — NEURONESTLE_PLAN.md §6). One entry
+/// per observation of how a child responded to their current dose, logged by whoever is with
+/// them — same "own child" vs "class" split as goals (`adhd-feedback:write:own` for PARENT,
+/// `adhd-feedback:write:class` for school staff) so the prescriber and parent see one shared
+/// titration diary instead of duplicate input. `doseDescription` is free text rather than a
+/// structured dose/unit, same reasoning as the strategy library's placeholder content: the
+/// actual clinical fields need Vanshika's sign-off, not a guess.
+model AdhdFeedbackEntry {
+  id              String               @id @default(uuid()) @db.Uuid
+  childId         String               @db.Uuid
+  child           Child                @relation(fields: [childId], references: [id], onDelete: Cascade)
+  recordedById    String               @db.Uuid
+  recordedBy      User                 @relation("AdhdFeedbackEntriesRecorded", fields: [recordedById], references: [id], onDelete: Restrict)
+  doseDescription String
+  response        AdhdFeedbackResponse
+  notes           String?
+  recordedAt      DateTime             @default(now())
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  @@index([childId, recordedAt])
+  @@map("adhd_feedback_entries")
 }
 
 model ClinicianChildAssignment {
