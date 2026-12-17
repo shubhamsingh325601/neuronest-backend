@@ -82,6 +82,15 @@ export const PERMISSIONS = [
   'evidence-pack:read',
   'adhd-feedback:write:own',
   'adhd-feedback:write:class',
+  // Whole-Child Compass (NeuroNestle M3.1 — NEURONESTLE_PLAN.md §3/§6). Split the same way
+  // goals are: `compass:read:own` (PARENT, under `/v1/compass`) and `compass:read:class`
+  // (SENCO_ADMIN/PRACTICE_LEAD/TEACHER_TA, under `/v1/children/:childId/compass`). The §3
+  // matrix also grants COVER_STAFF a "summary" view and CHILD a "self, simplified" view, but
+  // both are withheld this milestone for the same documented gaps as `passport:read`:
+  // COVER_STAFF has no "today" rota entity to scope a child to, and CHILD has no
+  // self-pairing to scope "self" to. Revisit once either entity ships.
+  'compass:read:own',
+  'compass:read:class',
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -117,6 +126,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     'passport:read',
     'evidence-pack:read',
     'adhd-feedback:write:own',
+    'compass:read:own',
   ],
   // Legacy role (pre-NeuroNestle). No module grants it any access any more — the
   // clinician/plan/call/coaching/AI-chat domains it used are all deleted. Kept only
@@ -144,6 +154,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     'passport:read',
     'evidence-pack:read',
     'adhd-feedback:write:class',
+    'compass:read:class',
   ],
   [Role.TEACHER_TA]: [
     ...SELF_PERMISSIONS,
@@ -155,6 +166,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     'review:write:class',
     'passport:read',
     'adhd-feedback:write:class',
+    'compass:read:class',
   ],
   // COVER_STAFF holds `log:write` and `passport:read` per the §3 matrix, but has no child in
   // scope to use either on yet — same "no 'today' rota entity" gap ListMyClassService documents
@@ -180,6 +192,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     'passport:read',
     'evidence-pack:read',
     'adhd-feedback:write:class',
+    'compass:read:class',
   ],
   [Role.PLATFORM_ADMIN]: [...PERMISSIONS],
 };
