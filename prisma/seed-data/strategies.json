@@ -28,5 +28,23 @@
     "summary": "Co-regulation script for a visible emotional spike.",
     "body": "Placeholder content — pending Vanshika's sign-off (NEURONESTLE_PLAN.md §7 note 5). Say what you see (\"you look frustrated\"), wait, then offer one calm next step (\"let's take three breaths together\").",
     "situationTag": "emotional-regulation"
+  },
+  {
+    "title": "Offer a quiet, dimly-lit retreat space",
+    "summary": "A pre-agreed low-stimulation space to step away from an overwhelming environment.",
+    "body": "Placeholder content — pending Vanshika's sign-off (NEURONESTLE_PLAN.md §7 note 5). Agree on a specific low-stimulation spot in advance so the child can go there without asking when things feel like too much.",
+    "situationTag": "sensory-overload"
+  },
+  {
+    "title": "Use a now-and-next board",
+    "summary": "A two-step visual sequence to make the immediate plan concrete.",
+    "body": "Placeholder content — pending Vanshika's sign-off (NEURONESTLE_PLAN.md §7 note 5). Show a simple \"now\" and \"next\" card pair instead of describing the plan verbally.",
+    "situationTag": "communication"
+  },
+  {
+    "title": "Pause before responding to a refusal",
+    "summary": "A brief wait before reacting, to avoid escalating a protest.",
+    "body": "Placeholder content — pending Vanshika's sign-off (NEURONESTLE_PLAN.md §7 note 5). Count to five silently before responding to a \"no\" — this gives the child room to self-correct and avoids an escalation loop.",
+    "situationTag": "emotional-regulation"
   }
 ]

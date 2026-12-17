@@ -28,7 +28,7 @@ describe('ListStrategiesService', () => {
       },
     ]);
 
-    const result = await service.list();
+    const result = await service.list({});
 
     expect(prisma.strategy.findMany).toHaveBeenCalledWith({
       where: { isActive: true },
@@ -36,5 +36,16 @@ describe('ListStrategiesService', () => {
     });
     expect(result).toHaveLength(1);
     expect(result[0].id).toBe('strategy-1');
+  });
+
+  it('filters by situationTag when given', async () => {
+    prisma.strategy.findMany.mockResolvedValue([]);
+
+    await service.list({ situationTag: 'transitions' });
+
+    expect(prisma.strategy.findMany).toHaveBeenCalledWith({
+      where: { isActive: true, situationTag: 'transitions' },
+      orderBy: [{ title: 'asc' }],
+    });
   });
 });

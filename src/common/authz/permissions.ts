@@ -65,6 +65,11 @@ export const PERMISSIONS = [
   'strategy:read',
   'goal:write:own',
   'goal:write:class',
+  // 2-week reviews (NeuroNestle M2.2 — NEURONESTLE_PLAN.md §6). One shared permission (unlike
+  // goals) because the §3 matrix grants it to PARENT alongside staff — `review:write:class`
+  // covers listing and completing a child's reviews for every role it's granted to; scoping
+  // (school/class/own) is enforced in the service, see src/modules/reviews.
+  'review:write:class',
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -96,6 +101,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     'log:write',
     'strategy:read',
     'goal:write:own',
+    'review:write:class',
   ],
   // Legacy role (pre-NeuroNestle). No module grants it any access any more — the
   // clinician/plan/call/coaching/AI-chat domains it used are all deleted. Kept only
@@ -119,6 +125,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     'log:write',
     'strategy:read',
     'goal:write:class',
+    'review:write:class',
   ],
   [Role.TEACHER_TA]: [
     ...SELF_PERMISSIONS,
@@ -127,6 +134,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     'log:write',
     'strategy:read',
     'goal:write:class',
+    'review:write:class',
   ],
   // COVER_STAFF holds `log:write` per the §3 matrix, but has no child in scope to use it on
   // yet — same "no 'today' rota entity" gap ListMyClassService documents for `child:read:class`.
@@ -146,6 +154,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     'child:read:school',
     'strategy:read',
     'goal:write:class',
+    'review:write:class',
   ],
   [Role.PLATFORM_ADMIN]: [...PERMISSIONS],
 };

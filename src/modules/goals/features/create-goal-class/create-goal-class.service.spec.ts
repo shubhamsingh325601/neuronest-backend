@@ -6,12 +6,13 @@ import type { AuthenticatedUser } from '@common/authz/jwt-payload.type';
 import { CreateGoalClassService } from './create-goal-class.service';
 
 describe('CreateGoalClassService', () => {
+  const tx = { goal: { create: jest.fn() }, review: { create: jest.fn() } };
   const prisma = {
     child: { findUnique: jest.fn() },
     schoolUser: { findFirst: jest.fn() },
     teacherChildAssignment: { findUnique: jest.fn() },
     strategy: { findFirst: jest.fn() },
-    goal: { create: jest.fn() },
+    $transaction: jest.fn(),
   };
   let service: CreateGoalClassService;
 
@@ -25,6 +26,7 @@ describe('CreateGoalClassService', () => {
 
   beforeEach(async () => {
     jest.resetAllMocks();
+    prisma.$transaction.mockImplementation((fn: (t: typeof tx) => unknown) => fn(tx));
     const moduleRef = await Test.createTestingModule({
       providers: [CreateGoalClassService, { provide: PrismaService, useValue: prisma }],
     }).compile();
@@ -58,12 +60,15 @@ describe('CreateGoalClassService', () => {
       createdAt: new Date(),
       updatedAt: new Date(),
     };
-    prisma.goal.create.mockResolvedValue(created);
+    tx.goal.create.mockResolvedValue(created);
 
     const result = await service.create('child-1', teacher, dto);
 
-    expect(prisma.goal.create).toHaveBeenCalledWith({
+    expect(tx.goal.create).toHaveBeenCalledWith({
       data: expect.objectContaining({ childId: 'child-1', createdById: 'teacher-1', title: dto.title }),
+    });
+    expect(tx.review.create).toHaveBeenCalledWith({
+      data: { childId: 'child-1', goalId: 'goal-1', scheduledFor: expect.any(Date) },
     });
     expect(result.id).toBe('goal-1');
   });

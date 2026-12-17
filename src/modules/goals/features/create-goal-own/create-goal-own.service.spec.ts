@@ -6,10 +6,11 @@ import type { AuthenticatedUser } from '@common/authz/jwt-payload.type';
 import { CreateGoalOwnService } from './create-goal-own.service';
 
 describe('CreateGoalOwnService', () => {
+  const tx = { goal: { create: jest.fn() }, review: { create: jest.fn() } };
   const prisma = {
     child: { findUnique: jest.fn() },
     strategy: { findFirst: jest.fn() },
-    goal: { create: jest.fn() },
+    $transaction: jest.fn(),
   };
   let service: CreateGoalOwnService;
 
@@ -23,6 +24,7 @@ describe('CreateGoalOwnService', () => {
 
   beforeEach(async () => {
     jest.resetAllMocks();
+    prisma.$transaction.mockImplementation((fn: (t: typeof tx) => unknown) => fn(tx));
     const moduleRef = await Test.createTestingModule({
       providers: [CreateGoalOwnService, { provide: PrismaService, useValue: prisma }],
     }).compile();
@@ -57,12 +59,15 @@ describe('CreateGoalOwnService', () => {
       createdAt: new Date(),
       updatedAt: new Date(),
     };
-    prisma.goal.create.mockResolvedValue(created);
+    tx.goal.create.mockResolvedValue(created);
 
     const result = await service.create(parent, dto);
 
-    expect(prisma.goal.create).toHaveBeenCalledWith({
+    expect(tx.goal.create).toHaveBeenCalledWith({
       data: expect.objectContaining({ childId: 'child-1', createdById: 'parent-1', title: dto.title }),
+    });
+    expect(tx.review.create).toHaveBeenCalledWith({
+      data: { childId: 'child-1', goalId: 'goal-1', scheduledFor: expect.any(Date) },
     });
     expect(result.id).toBe('goal-1');
   });

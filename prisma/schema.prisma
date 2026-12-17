@@ -155,6 +155,7 @@ model User {
   quickLogsAuthored       QuickLog[]                 @relation("QuickLogsAuthored")
   goalsCreated            Goal[]                     @relation("GoalsCreated")
   goalObservationsLinked  GoalObservation[]          @relation("GoalObservationsLinked")
+  reviewsCompleted        Review[]                   @relation("ReviewsCompleted")
 
   @@map("users")
 }
@@ -278,6 +279,7 @@ model Child {
   conversationSummaries ConversationSummary[]
   quickLogs             QuickLog[]
   goals                 Goal[]
+  reviews               Review[]
 
   @@map("children")
 }
@@ -364,10 +366,11 @@ model QuickLog {
   @@map("quick_logs")
 }
 
-/// Help Now strategy library (NeuroNestle M2.1 — NEURONESTLE_PLAN.md §6/§7 note 5). Seeded
-/// with placeholder content for this milestone; the situational picker UI and Vanshika-approved
-/// copy are M2.2. `situationTag` is a free-form string, not an enum — the real taxonomy isn't
-/// settled yet, so a closed set here would just be relabelled in M2.2.
+/// Help Now strategy library (NeuroNestle M2.1/M2.2 — NEURONESTLE_PLAN.md §6/§7 note 5). Seeded
+/// with placeholder content pending Vanshika's sign-off. `situationTag` is a free-form string,
+/// not an enum — the real taxonomy isn't settled, so a closed set here would just be relabelled
+/// once she supplies it. `GET /v1/strategies/situations` (M2.2) lists the distinct tags in use,
+/// for the picker's first step.
 model Strategy {
   id           String   @id @default(uuid()) @db.Uuid
   title        String
@@ -411,6 +414,7 @@ model Goal {
   updatedAt   DateTime   @updatedAt
 
   observations GoalObservation[]
+  reviews      Review[]
 
   @@index([childId, status])
   @@map("goals")
@@ -432,6 +436,40 @@ model GoalObservation {
   @@unique([goalId, quickLogId])
   @@index([quickLogId])
   @@map("goal_observations")
+}
+
+enum ReviewOutcome {
+  CONTINUE
+  ADJUST
+  ACHIEVED
+  DISCONTINUED
+}
+
+/// The 2-week review cycle (NeuroNestle M2.2 — NEURONESTLE_PLAN.md §6). One row per review
+/// instance, scheduler-driven rather than cron-driven: the goals module schedules the first
+/// one (`scheduledFor` = goal creation + 14 days) when a Goal is created, and completing a
+/// review schedules the next one unless the outcome ends the goal (ACHIEVED/DISCONTINUED,
+/// which also updates `Goal.status` — see `CompleteReviewService`). `childId` is denormalized
+/// from `goal.childId` so review access reuses the same child-scoping shape as quick logs and
+/// goals, without a join on every check.
+model Review {
+  id           String         @id @default(uuid()) @db.Uuid
+  childId      String         @db.Uuid
+  child        Child          @relation(fields: [childId], references: [id], onDelete: Cascade)
+  goalId       String         @db.Uuid
+  goal         Goal           @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  scheduledFor DateTime
+  completedAt  DateTime?
+  outcome      ReviewOutcome?
+  notes        String?
+  reviewedById String?        @db.Uuid
+  reviewedBy   User?          @relation("ReviewsCompleted", fields: [reviewedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  @@index([childId, scheduledFor])
+  @@index([goalId])
+  @@map("reviews")
 }
 
 model ClinicianChildAssignment {

@@ -1,7 +1,8 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Auth } from '@common/authz/auth.decorator';
 import { StrategyDto } from '@modules/strategies/shared/strategy.dto';
+import { ListStrategiesQueryDto } from './dto/list-strategies.query.dto';
 import { ListStrategiesService } from './list-strategies.service';
 
 @ApiTags('strategies')
@@ -14,9 +15,9 @@ export class ListStrategiesController {
   @ApiOkResponse({ type: StrategyDto, isArray: true })
   @ApiOperation({
     operationId: 'strategyList',
-    summary: 'The active Help Now strategy library.',
+    summary: 'The active Help Now strategy library, optionally filtered by situation.',
   })
-  list(): Promise<StrategyDto[]> {
-    return this.listStrategiesService.list();
+  list(@Query() query: ListStrategiesQueryDto): Promise<StrategyDto[]> {
+    return this.listStrategiesService.list(query);
   }
 }

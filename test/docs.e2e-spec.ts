@@ -87,6 +87,7 @@ const EXPECTED: Array<{ method: string; path: string; operationId: string }> = [
   { method: 'post', path: '/v1/children/{childId}/quick-logs', operationId: 'quickLogCreate' },
   { method: 'get', path: '/v1/children/{childId}/quick-logs', operationId: 'quickLogList' },
   { method: 'get', path: '/v1/strategies', operationId: 'strategyList' },
+  { method: 'get', path: '/v1/strategies/situations', operationId: 'strategySituationList' },
   { method: 'post', path: '/v1/goals', operationId: 'goalCreateOwn' },
   { method: 'get', path: '/v1/goals', operationId: 'goalListOwn' },
   { method: 'patch', path: '/v1/goals/{id}', operationId: 'goalUpdateOwn' },
@@ -98,6 +99,12 @@ const EXPECTED: Array<{ method: string; path: string; operationId: string }> = [
     method: 'post',
     path: '/v1/children/{childId}/goals/{id}/observations',
     operationId: 'goalLinkObservationClass',
+  },
+  { method: 'get', path: '/v1/children/{childId}/reviews', operationId: 'reviewList' },
+  {
+    method: 'post',
+    path: '/v1/children/{childId}/reviews/{id}/complete',
+    operationId: 'reviewComplete',
   },
 ];
 

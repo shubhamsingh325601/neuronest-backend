@@ -28,6 +28,7 @@ import { SchoolsModule } from '@modules/schools/schools.module';
 import { QuickLogsModule } from '@modules/quick-logs/quick-logs.module';
 import { StrategiesModule } from '@modules/strategies/strategies.module';
 import { GoalsModule } from '@modules/goals/goals.module';
+import { ReviewsModule } from '@modules/reviews/reviews.module';
 
 @Module({
   imports: [
@@ -65,6 +66,7 @@ import { GoalsModule } from '@modules/goals/goals.module';
     QuickLogsModule,
     StrategiesModule,
     GoalsModule,
+    ReviewsModule,
     HealthModule,
     JobsHttpModule,
     AdminModule,

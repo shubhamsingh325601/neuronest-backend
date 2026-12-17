@@ -20,6 +20,11 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
       throw new Error('truncateAll() must never run in production');
     }
     const tables = [
+      'reviews',
+      'goal_observations',
+      'goals',
+      'quick_logs',
+      'strategies',
       'messages',
       'conversation_summaries',
       'conversations',
